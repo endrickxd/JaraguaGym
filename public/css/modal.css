@@ -1,0 +1,48 @@
+body.modal-lock { overflow: hidden; }
+
+.jg-overlay {
+  position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 20px;
+  background: rgba(2, 20, 14, .62); backdrop-filter: blur(3px);
+  opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease;
+}
+.jg-overlay[hidden] { display: none; }
+.jg-overlay.is-open { opacity: 1; visibility: visible; }
+
+.jg-dialog {
+  width: min(100%, 420px); background: #fff; border-radius: 22px; padding: 32px 28px 26px; text-align: center; outline: none;
+  box-shadow: 0 30px 60px -20px rgba(5, 46, 34, .55);
+  transform: translateY(22px) scale(.96); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2);
+}
+.jg-overlay.is-open .jg-dialog { transform: none; }
+.jg-dialog h5 { font: 800 1.2rem 'Manrope', 'Inter', sans-serif; margin: 0 0 8px; color: #0f172a; }
+.jg-dialog p { color: #64748b; margin: 0 0 24px; line-height: 1.55; font-size: .92rem; }
+
+.jg-icon { width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; font-size: 1.9rem; }
+.jg-icon.warn { background: #fffbeb; color: #d97706; }
+.jg-icon.danger { background: #fef2f2; color: #dc2626; }
+
+.jg-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.jg-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 130px;
+  border: 0; border-radius: 12px; padding: 11px 20px; font: 600 .9rem 'Inter', sans-serif; cursor: pointer;
+  transition: transform .15s ease, background .2s, box-shadow .2s;
+}
+.jg-btn:not(:disabled):hover { transform: translateY(-1px); }
+.jg-btn:focus-visible { outline: 3px solid rgba(16, 185, 129, .45); outline-offset: 2px; }
+.jg-btn:disabled { opacity: .75; cursor: progress; }
+.jg-btn-ghost { background: #f1f5f9; color: #334155; }
+.jg-btn-ghost:hover { background: #e2e8f0; }
+.jg-btn-primary { background: #059669; color: #fff; box-shadow: 0 8px 18px -8px rgba(5, 150, 105, .7); }
+.jg-btn-primary:hover { background: #047857; }
+.jg-btn-danger { background: #dc2626; color: #fff; box-shadow: 0 8px 18px -8px rgba(220, 38, 38, .7); }
+.jg-btn-danger:hover { background: #b91c1c; }
+
+.jg-spin {
+  width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); border-top-color: #fff;
+  animation: jg-rot .7s linear infinite;
+}
+@keyframes jg-rot { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .jg-overlay, .jg-dialog { transition: none !important; }
+}

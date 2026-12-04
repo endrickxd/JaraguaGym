@@ -1,0 +1,62 @@
+<%- include('partials/header') %>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
+  <section class="panel anim-up">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon"><i class="bi bi-person-plus"></i></span>
+        <div><h3>Crear usuario</h3><p>Contraseña mínima de 10 caracteres</p></div>
+      </div>
+    </div>
+    <form class="d-grid gap-3" action="/usuarios" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div><label class="form-label">Nombre completo</label><input class="form-control" name="full_name" required></div>
+      <div><label class="form-label">Nombre de usuario</label><input class="form-control" name="username" required></div>
+      <div>
+        <label class="form-label">Contraseña</label>
+        <div class="input-group">
+          <input class="form-control" type="password" id="newPassword" name="password" minlength="10" required>
+          <button class="btn btn-toggle" type="button" data-toggle-password="#newPassword" aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Rol</label>
+        <select class="form-select" name="role"><option value="operator">Operador</option><option value="admin">Administrador</option></select>
+      </div>
+      <button class="btn btn-primary" data-loading-text="Creando…"><i class="bi bi-person-check"></i> Crear usuario</button>
+    </form>
+  </section>
+
+  <section class="panel anim-up" style="--i:1">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon blue"><i class="bi bi-shield-check"></i></span>
+        <div><h3>Usuarios registrados</h3><p>Control de acceso al sistema</p></div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table tbl table-hover align-middle mb-0">
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          <% users.forEach(u => { %>
+            <tr>
+              <td><span class="mini-avatar"><%= u.full_name.slice(0,1).toUpperCase() %></span> <b><%= u.full_name %></b><small class="d-block text-secondary ms-4 ps-2"><%= u.username %></small></td>
+              <td><%= u.role === 'admin' ? 'Administrador' : 'Operador' %></td>
+              <td><span class="badge rounded-pill badge-soft-<%= u.active ? 'success' : 'warning' %>"><%= u.active ? 'Activo' : 'Inactivo' %></span></td>
+              <td class="text-end">
+                <% if (u.id !== currentUser.id) { %>
+                  <form class="d-inline" action="/usuarios/<%= u.id %>/estado" method="post" data-confirm="¿Cambiar el estado de este usuario?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-sm btn-soft"><i class="bi bi-toggle2-on"></i> Cambiar</button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<%- include('partials/footer') %>

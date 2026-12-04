@@ -1,0 +1,108 @@
+<%- include('partials/header') %>
+
+<section class="panel anim-up">
+  <form class="d-flex flex-wrap align-items-end gap-2 mb-4" method="get" action="/caja">
+    <div>
+      <label class="form-label">Consultar fecha</label>
+      <input class="form-control" type="date" name="date" value="<%= date %>">
+    </div>
+    <button class="btn btn-soft"><i class="bi bi-search"></i> Consultar</button>
+  </form>
+
+  <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 xl:tw-grid-cols-4 tw-gap-4">
+    <article class="stat-card flat">
+      <div class="stat-icon"><i class="bi bi-person-check"></i></div>
+      <div><span class="stat-label">Pagos de clientes</span><strong class="stat-value"><%= money(summary.payments) %></strong></div>
+    </article>
+    <article class="stat-card flat">
+      <div class="stat-icon blue"><i class="bi bi-cup-straw"></i></div>
+      <div><span class="stat-label">Ventas de productos</span><strong class="stat-value"><%= money(summary.sales) %></strong></div>
+    </article>
+    <article class="stat-card flat">
+      <div class="stat-icon red"><i class="bi bi-wallet2"></i></div>
+      <div><span class="stat-label">Gastos</span><strong class="stat-value"><%= money(summary.expenses) %></strong></div>
+    </article>
+    <article class="stat-card dark">
+      <div class="stat-icon lime"><i class="bi bi-calculator"></i></div>
+      <div><span class="stat-label">Balance neto</span><strong class="stat-value"><%= money(summary.payments + summary.sales - summary.expenses) %></strong></div>
+    </article>
+  </div>
+
+  <div class="cash-row">
+    <div><i class="bi bi-cash"></i><span>Efectivo recibido</span><b><%= money(summary.cash) %></b></div>
+    <div><i class="bi bi-bank"></i><span>Transferencias recibidas</span><b><%= money(summary.transfer) %></b></div>
+  </div>
+</section>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
+  <section class="panel anim-up">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon red"><i class="bi bi-wallet2"></i></span>
+        <div><h3>Registrar gasto</h3><p>Se descuenta en el cierre diario</p></div>
+      </div>
+    </div>
+    <form class="d-grid gap-3" action="/caja/gastos" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div><label class="form-label">Descripción</label><input class="form-control" name="description" required maxlength="120" placeholder="Compra de limpieza"></div>
+      <div><label class="form-label">Monto (RD$)</label><input class="form-control" type="number" name="amount" min="1" step="1" required></div>
+      <div class="row g-3">
+        <div class="col-sm-6"><label class="form-label">Método</label><select class="form-select" name="method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option></select></div>
+        <div class="col-sm-6"><label class="form-label">Fecha</label><input class="form-control" type="date" name="spent_at" value="<%= date %>" required></div>
+      </div>
+      <button class="btn btn-primary" data-loading-text="Guardando…" <%= closing ? 'disabled' : '' %>><i class="bi bi-check2"></i> Guardar gasto</button>
+    </form>
+  </section>
+
+  <section class="panel anim-up" style="--i:1">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon amber"><i class="bi bi-lock"></i></span>
+        <div><h3>Cierre diario</h3><p>El cierre bloquea nuevos movimientos para esa fecha</p></div>
+      </div>
+    </div>
+    <% if (closing) { %>
+      <div class="alert alert-success d-flex align-items-center gap-2 py-2"><i class="bi bi-check-circle-fill"></i> Día cerrado el <%= closing.closed_at %></div>
+      <div class="closing-result">
+        <p><span>Efectivo esperado</span><b><%= money(closing.cash_expected) %></b></p>
+        <p><span>Transferencias netas</span><b><%= money(closing.transfer_total) %></b></p>
+        <p><span>Gastos totales</span><b><%= money(closing.expenses) %></b></p>
+      </div>
+    <% } else if (currentUser.role === 'admin') { %>
+      <form action="/caja/cierre" method="post" data-confirm="¿Confirmas el cierre? No podrás registrar movimientos nuevos para esta fecha.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="closing_date" value="<%= date %>">
+        <p class="text-secondary">Confirma cuando hayas registrado todos los movimientos del día.</p>
+        <button class="btn btn-primary w-100"><i class="bi bi-lock-fill"></i> Cerrar día y guardar cuadre</button>
+      </form>
+    <% } else { %>
+      <p class="empty"><i class="bi bi-shield-lock"></i> Solo el administrador puede cerrar la caja.</p>
+    <% } %>
+  </section>
+</div>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-list-check"></i></span>
+      <div><h3>Gastos del día</h3><p><%= date %></p></div>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table tbl table-hover align-middle mb-0">
+      <thead><tr><th>Descripción</th><th>Método</th><th class="text-end">Monto</th></tr></thead>
+      <tbody>
+        <% expenses.forEach(e => { %>
+          <tr>
+            <td><%= e.description %></td>
+            <td><span class="badge rounded-pill badge-soft-<%= e.method === 'cash' ? 'success' : 'info' %>"><i class="bi bi-<%= e.method === 'cash' ? 'cash' : 'bank' %>"></i> <%= e.method === 'cash' ? 'Efectivo' : 'Transferencia' %></span></td>
+            <td class="text-end"><b><%= money(e.amount) %></b></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (!expenses.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay gastos registrados en esta fecha.</p><% } %>
+</section>
+
+<%- include('partials/footer') %>

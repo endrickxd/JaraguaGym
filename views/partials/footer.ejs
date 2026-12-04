@@ -1,0 +1,34 @@
+    </div>
+    <footer class="app-footer">
+      <i class="bi bi-heart-pulse-fill"></i> Jaragua Gym · Sistema de gestión local
+    </footer>
+  </main>
+</div>
+
+<div class="jg-overlay" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle" hidden>
+  <div class="jg-dialog" tabindex="-1">
+    <div class="jg-icon warn"><i class="bi bi-box-arrow-right"></i></div>
+    <h5 id="logoutTitle">¿Cerrar sesión?</h5>
+    <p>Hola, <b><%= currentUser.fullName %></b>. Tu sesión se cerrará y tendrás que ingresar de nuevo para continuar.</p>
+    <div class="jg-actions">
+      <button type="button" class="jg-btn jg-btn-ghost" data-modal-close>Cancelar</button>
+      <button type="button" class="jg-btn jg-btn-danger" id="logoutConfirm"><i class="bi bi-box-arrow-right"></i> Sí, cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<div class="jg-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+  <div class="jg-dialog" tabindex="-1">
+    <div class="jg-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+    <h5 id="confirmTitle">Confirmar acción</h5>
+    <p id="confirmMessage"></p>
+    <div class="jg-actions">
+      <button type="button" class="jg-btn jg-btn-ghost" data-modal-close>Cancelar</button>
+      <button type="button" class="jg-btn jg-btn-primary" id="confirmAccept">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<%- include('scripts') %>
+</body>
+</html>

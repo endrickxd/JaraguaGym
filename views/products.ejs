@@ -1,0 +1,126 @@
+<%- include('partials/header') %>
+
+<% if (currentUser.role === 'admin') { %>
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-plus-circle"></i></span>
+      <div><h3>Agregar producto</h3><p>Registra bebidas, barras y otros artículos</p></div>
+    </div>
+  </div>
+  <form class="row g-3" action="/productos" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-6"><label class="form-label">Nombre</label><input class="form-control" name="name" required maxlength="80" placeholder="Agua 500 ml"></div>
+    <div class="col-md-6"><label class="form-label">Categoría</label><input class="form-control" name="category" required maxlength="50" placeholder="Bebidas"></div>
+    <div class="col-md-4"><label class="form-label">Precio (RD$)</label><input class="form-control" type="number" name="price" min="0" step="1" required></div>
+    <div class="col-md-4"><label class="form-label">Stock inicial</label><input class="form-control" type="number" name="stock" min="0" step="1" required></div>
+    <div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary w-100" data-loading-text="Guardando…"><i class="bi bi-check2"></i> Guardar producto</button></div>
+  </form>
+</section>
+<% } %>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-3 tw-gap-4 tw-mb-4">
+  <section class="panel xl:tw-col-span-2 anim-up" style="--i:1">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon"><i class="bi bi-box-seam"></i></span>
+        <div><h3>Inventario</h3><p>Existencias disponibles</p></div>
+      </div>
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="search" class="form-control form-control-sm" placeholder="Buscar producto…" data-table-filter="#tblProducts">
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table tbl table-hover align-middle mb-0" id="tblProducts">
+        <thead>
+          <tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><% if (currentUser.role === 'admin') { %><th></th><% } %></tr>
+        </thead>
+        <tbody>
+          <% products.forEach(p => { %>
+            <tr>
+              <td><b><%= p.name %></b></td>
+              <td class="text-secondary"><%= p.category %></td>
+              <td><%= money(p.price) %></td>
+              <td><span class="badge rounded-pill badge-soft-<%= p.stock === 0 ? 'danger' : (p.stock <= 5 ? 'warning' : 'success') %>"><%= p.stock %></span></td>
+              <% if (currentUser.role === 'admin') { %>
+                <td class="text-end">
+                  <form class="d-inline" method="post" action="/productos/<%= p.id %>/archivar" data-confirm="¿Archivar este producto?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-sm btn-soft-danger" data-bs-toggle="tooltip" title="Archivar"><i class="bi bi-archive"></i></button>
+                  </form>
+                </td>
+              <% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel anim-up" style="--i:2">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon blue"><i class="bi bi-cart-check"></i></span>
+        <div><h3>Registrar venta</h3><p>Descuenta del inventario</p></div>
+      </div>
+    </div>
+    <form class="d-grid gap-3" action="/productos/venta" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div>
+        <label class="form-label">Producto</label>
+        <select class="form-select" name="product_id" required>
+          <% products.forEach(p => { %>
+            <option value="<%= p.id %>" <%= p.stock === 0 ? 'disabled' : '' %>><%= p.name %> · <%= money(p.price) %> · Stock: <%= p.stock %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div><label class="form-label">Cantidad</label><input class="form-control" type="number" name="quantity" min="1" value="1" required></div>
+      <div>
+        <label class="form-label">Método de pago</label>
+        <select class="form-select" name="method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option></select>
+      </div>
+      <button class="btn btn-primary" data-loading-text="Registrando…"><i class="bi bi-bag-check"></i> Registrar venta</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon amber"><i class="bi bi-bag"></i></span>
+      <div><h3>Ventas recientes</h3><p>Unidades vendidas por movimiento</p></div>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table tbl table-hover align-middle mb-0">
+      <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Total</th><th>Fecha</th></tr></thead>
+      <tbody>
+        <% sales.forEach(s => { %>
+          <tr><td><%= s.name %></td><td><%= s.quantity %></td><td><%= money(s.unit_price) %></td><td><b><%= money(s.total) %></b></td><td class="text-secondary"><%= s.sold_at %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-bar-chart-line"></i></span>
+      <div><h3>Unidades vendidas por categoría y día</h3><p>Detalle agrupado por producto y fecha</p></div>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table tbl table-hover align-middle mb-0">
+      <thead><tr><th>Fecha</th><th>Categoría</th><th>Producto</th><th>Unidades</th><th>Ventas</th></tr></thead>
+      <tbody>
+        <% categoryDaily.forEach(s => { %>
+          <tr><td class="text-secondary"><%= s.sold_at %></td><td><span class="badge rounded-pill badge-soft-info"><%= s.category %></span></td><td><%= s.name %></td><td><%= s.quantity %></td><td><b><%= money(s.total) %></b></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

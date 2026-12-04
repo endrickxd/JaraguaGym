@@ -1,0 +1,75 @@
+<%- include('partials/header') %>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
+  <section class="panel anim-up">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon"><i class="bi bi-cash-stack"></i></span>
+        <div><h3>Registrar cobro</h3><p>El monto se asigna según el tipo de cliente</p></div>
+      </div>
+    </div>
+    <form class="d-grid gap-3" action="/pagos" method="post">
+      <% if (typeof csrfToken !== 'undefined') { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
+      <div>
+        <label class="form-label">Cliente</label>
+        <select class="form-select" name="customer_id" id="customerSelect" required>
+          <option value="">Selecciona un cliente</option>
+          <% customers.forEach(c => { %>
+            <option value="<%= c.id %>" data-type="<%= c.payment_type %>"><%= c.first_name %> <%= c.last_name %> · <%= c.payment_type === 'monthly' ? 'Mensualidad' : 'Pase diario' %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="amount-preview" id="amountPreview"><i class="bi bi-tag"></i> Selecciona un cliente para ver el monto</div>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <label class="form-label">Método de pago</label>
+          <select class="form-select" name="method">
+            <option value="cash">Efectivo</option>
+            <option value="transfer">Transferencia</option>
+          </select>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label">Fecha de pago</label>
+          <input class="form-control" type="date" name="paid_at" value="<%= today %>" required>
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Referencia (opcional)</label>
+        <input class="form-control" name="reference" maxlength="80" placeholder="N.º de transferencia">
+      </div>
+      <div>
+        <label class="form-label">Nota (opcional)</label>
+        <input class="form-control" name="notes" maxlength="180">
+      </div>
+      <button class="btn btn-primary btn-lg" data-loading-text="Registrando…"><i class="bi bi-receipt"></i> Registrar y generar factura</button>
+    </form>
+    <p class="notice"><i class="bi bi-info-circle"></i> La mensualidad se calcula por períodos de 30 días. Si paga antes de vencer, el nuevo período se suma al vencimiento vigente.</p>
+  </section>
+
+  <section class="panel anim-up" style="--i:1">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon blue"><i class="bi bi-clock-history"></i></span>
+        <div><h3>Pagos recientes</h3><p>Últimos 20 cobros</p></div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table tbl table-hover align-middle mb-0">
+        <thead><tr><th>Cliente</th><th>Fecha</th><th>Monto</th><th></th></tr></thead>
+        <tbody>
+          <% recent.forEach(p => { %>
+            <tr>
+              <td><%= p.first_name || 'Cliente archivado' %> <%= p.last_name || '' %></td>
+              <td class="text-secondary"><%= p.paid_at %></td>
+              <td><b><%= money(p.amount) %></b></td>
+              <td class="text-end"><a class="btn btn-sm btn-soft" href="/pagos/<%= p.id %>/factura" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Factura</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (!recent.length) { %><p class="empty"><i class="bi bi-inbox"></i> Aún no hay pagos registrados.</p><% } %>
+  </section>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,32 @@
+<%- include('partials/header') %>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-journal-text"></i></span>
+      <div><h3>Registro de actividad</h3><p>Últimos 150 eventos sensibles y movimientos de sesión</p></div>
+    </div>
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="search" class="form-control form-control-sm" placeholder="Filtrar…" data-table-filter="#tblAudit">
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table tbl table-hover align-middle mb-0" id="tblAudit">
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalles</th></tr></thead>
+      <tbody>
+        <% logs.forEach(l => { %>
+          <tr>
+            <td class="text-secondary text-nowrap"><%= l.created_at %></td>
+            <td><%= l.username || 'Sistema' %></td>
+            <td><span class="badge rounded-pill badge-soft-info"><%= l.action %></span></td>
+            <td><%= l.entity %> <%= l.entity_id || '' %></td>
+            <td class="details"><%= l.details || '' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<%- include('partials/footer') %>
