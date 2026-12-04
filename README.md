@@ -16,7 +16,7 @@ Control de clientes, cobros, facturación, inventario y cierre de caja en una ap
 
 <br>
 
-<img src="docs/screenshots/login.png" alt="Pantalla de acceso de Jaragua Gym" width="90%">
+<img src="docs/screenshots/LoginJG.png" alt="Pantalla de acceso de Jaragua Gym" width="90%">
 
 </div>
 
