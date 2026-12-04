@@ -80,31 +80,55 @@
     <div class="total-line"><span>Total de clientes</span><b><%= data.customers %></b></div>
   </section>
 
-  <section class="panel anim-up" style="--i:6">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="panel-icon amber"><i class="bi bi-bell"></i></span>
-        <div><h3>Próximos vencimientos</h3><p>Mensualidades que vencen en 5 días o menos</p></div>
-      </div>
+  <%
+  const fmtDay = d => d.split('-').reverse().join('/');
+  const reminder = c => {
+    const when = c.days_left < 0 ? 'venció el ' + fmtDay(c.expires_at)
+      : c.days_left === 0 ? 'vence hoy'
+      : c.days_left === 1 ? 'vence mañana'
+      : 'vence el ' + fmtDay(c.expires_at);
+    return 'Hola ' + c.first_name + ', te recordamos que tu mensualidad en Jaragua Gym ' + when + '. ¡Te esperamos! Si tienes salud, tienes el mundo.';
+  };
+%>
+<section class="panel anim-up" style="--i:2">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon amber"><i class="bi bi-bell"></i></span>
+      <div><h3>Próximos vencimientos</h3><p>Vencen en 5 días o menos, o vencieron la última semana</p></div>
     </div>
-    <% if (data.due.length) { %>
-      <div class="table-responsive">
-        <table class="table tbl align-middle mb-0">
-          <thead><tr><th>Cliente</th><th>Vence</th></tr></thead>
-          <tbody>
-            <% data.due.forEach(c => { %>
-              <tr>
-                <td><span class="mini-avatar"><%= c.first_name.slice(0,1).toUpperCase() %></span> <%= c.first_name %> <%= c.last_name %></td>
-                <td><span class="badge rounded-pill badge-soft-warning"><i class="bi bi-clock"></i> <%= c.expires_at %></span></td>
-              </tr>
-            <% }) %>
-          </tbody>
-        </table>
-      </div>
-    <% } else { %>
-      <p class="empty"><i class="bi bi-check2-circle"></i> No hay vencimientos próximos registrados.</p>
-    <% } %>
-  </section>
+  </div>
+  <% if (data.due.length) { %>
+    <div class="table-responsive">
+      <table class="table tbl align-middle mb-0">
+        <thead><tr><th>Cliente</th><th>Vence</th><th class="text-end">Recordatorio</th></tr></thead>
+        <tbody>
+          <% data.due.forEach(c => { %>
+            <tr>
+              <td>
+                <b><%= c.first_name %> <%= c.last_name %></b>
+                <div class="form-hint mt-0"><%= c.phone ? formatPhone(c.phone) : 'Sin teléfono' %></div>
+              </td>
+              <td>
+                <span class="badge rounded-pill <%= c.days_left < 0 ? 'badge-soft-danger' : 'badge-soft-info' %>">
+                  <%= fmtDay(c.expires_at) %> · <%= c.days_left < 0 ? 'vencida' : c.days_left === 0 ? 'hoy' : 'en ' + c.days_left + (c.days_left === 1 ? ' día' : ' días') %>
+                </span>
+              </td>
+              <td class="text-end">
+                <% if (c.phone) { %>
+                  <a class="btn-wa btn-wa-sm" href="<%= waLink(c.phone, reminder(c)) %>" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Recordar</a>
+                <% } else { %>
+                  <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/editar" title="Agregar teléfono"><i class="bi bi-telephone-plus"></i></a>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <p class="empty"><i class="bi bi-check-circle"></i> No hay vencimientos próximos registrados.</p>
+  <% } %>
+</section>
 </div>
 
 <section class="panel anim-up" style="--i:7">
