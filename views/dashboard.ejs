@@ -1,0 +1,134 @@
+<%- include('partials/header') %>
+<%
+  const h = new Date().getHours();
+  const greet = (h >= 5 && h < 12) ? { t: 'Buenos días', i: 'sun' } : (h >= 12 && h < 19) ? { t: 'Buenas tardes', i: 'cloud-sun' } : { t: 'Buenas noches', i: 'moon-stars' };
+  const first = currentUser.fullName.split(' ')[0];
+%>
+<section class="hero-banner anim-up">
+  <div>
+    <span class="eyebrow-light"><i class="bi bi-<%= greet.i %>"></i> <%= greet.t.toUpperCase() %></span>
+    <h2><%= greet.t %>, <%= first %></h2>
+    <p>Bienvenido, <%= currentUser.fullName %> · Indicadores de <%= data.monthLabel %></p>
+  </div>
+  <div>
+    <span class="eyebrow-light"><i class="bi bi-activity"></i> PANEL GENERAL</span>
+    <h2>Resumen de operaciones</h2>
+    <p>Indicadores de <%= data.monthLabel %></p>
+  </div>
+  <div class="tw-flex tw-flex-wrap tw-gap-2">
+    <a class="btn btn-light" href="/pagos"><i class="bi bi-plus-lg"></i> Registrar pago</a>
+    <a class="btn btn-outline-light" href="/productos"><i class="bi bi-cart3"></i> Registrar venta</a>
+  </div>
+</section>
+
+<div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 xl:tw-grid-cols-4 tw-gap-4 tw-mb-4">
+  <article class="stat-card anim-up" style="--i:1">
+    <div class="stat-icon"><i class="bi bi-person-check"></i></div>
+    <div>
+      <span class="stat-label">Mensualidades y pases</span>
+      <strong class="stat-value" data-count="<%= Number(data.payments) || 0 %>" data-currency><%= money(data.payments) %></strong>
+      <small>Pagos registrados este mes</small>
+    </div>
+  </article>
+  <article class="stat-card anim-up" style="--i:2">
+    <div class="stat-icon blue"><i class="bi bi-cup-straw"></i></div>
+    <div>
+      <span class="stat-label">Ventas de productos</span>
+      <strong class="stat-value" data-count="<%= Number(data.sales) || 0 %>" data-currency><%= money(data.sales) %></strong>
+      <small>Bebidas y suplementos</small>
+    </div>
+  </article>
+  <article class="stat-card anim-up" style="--i:3">
+    <div class="stat-icon red"><i class="bi bi-wallet2"></i></div>
+    <div>
+      <span class="stat-label">Gastos registrados</span>
+      <strong class="stat-value" data-count="<%= Number(data.expenses) || 0 %>" data-currency><%= money(data.expenses) %></strong>
+      <small>Durante este mes</small>
+    </div>
+  </article>
+  <article class="stat-card dark anim-up" style="--i:4">
+    <div class="stat-icon lime"><i class="bi bi-graph-up-arrow"></i></div>
+    <div>
+      <span class="stat-label">Resultado del mes</span>
+      <strong class="stat-value" data-count="<%= Number(data.net) || 0 %>" data-currency><%= money(data.net) %></strong>
+      <small>Ingresos menos gastos</small>
+    </div>
+  </article>
+</div>
+
+<div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-4 tw-mb-4">
+  <section class="panel anim-up" style="--i:5">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon"><i class="bi bi-people"></i></span>
+        <div><h3>Clientes activos</h3><p>Distribución por modalidad</p></div>
+      </div>
+      <a href="/clientes">Ver clientes <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="customer-counts">
+      <div>
+        <i class="bi bi-calendar-check"></i>
+        <strong data-count="<%= data.monthly %>"><%= data.monthly %></strong>
+        <span>Mensualidad</span><small>RD$800 / 30 días</small>
+      </div>
+      <div>
+        <i class="bi bi-lightning-charge"></i>
+        <strong data-count="<%= data.daily %>"><%= data.daily %></strong>
+        <span>Pase diario</span><small>RD$75 / día</small>
+      </div>
+    </div>
+    <div class="total-line"><span>Total de clientes</span><b><%= data.customers %></b></div>
+  </section>
+
+  <section class="panel anim-up" style="--i:6">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon amber"><i class="bi bi-bell"></i></span>
+        <div><h3>Próximos vencimientos</h3><p>Mensualidades que vencen en 5 días o menos</p></div>
+      </div>
+    </div>
+    <% if (data.due.length) { %>
+      <div class="table-responsive">
+        <table class="table tbl align-middle mb-0">
+          <thead><tr><th>Cliente</th><th>Vence</th></tr></thead>
+          <tbody>
+            <% data.due.forEach(c => { %>
+              <tr>
+                <td><span class="mini-avatar"><%= c.first_name.slice(0,1).toUpperCase() %></span> <%= c.first_name %> <%= c.last_name %></td>
+                <td><span class="badge rounded-pill badge-soft-warning"><i class="bi bi-clock"></i> <%= c.expires_at %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <p class="empty"><i class="bi bi-check2-circle"></i> No hay vencimientos próximos registrados.</p>
+    <% } %>
+  </section>
+</div>
+
+<section class="panel anim-up" style="--i:7">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon blue"><i class="bi bi-clock-history"></i></span>
+      <div><h3>Actividad reciente</h3><p>Últimos movimientos registrados</p></div>
+    </div>
+    <a href="/caja">Ver caja <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <% if (data.recent.length) { %>
+    <div class="table-responsive">
+      <table class="table tbl align-middle mb-0">
+        <thead><tr><th>Movimiento</th><th>Fecha</th><th class="text-end">Monto</th></tr></thead>
+        <tbody>
+          <% data.recent.forEach(r => { %>
+            <tr><td><%= r.kind %></td><td><%= r.date %></td><td class="text-end"><b><%= money(r.amount) %></b></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <p class="empty"><i class="bi bi-inbox"></i> Todavía no hay movimientos.</p>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>
