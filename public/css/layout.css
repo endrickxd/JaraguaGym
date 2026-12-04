@@ -54,11 +54,10 @@ html.sb-collapsed .sb-toggle i { transform: rotate(180deg); }
 .sb-logout:hover { background: rgba(239, 68, 68, .18); border-color: rgba(239, 68, 68, .35); color: #fecaca; }
 
 @media (min-width: 992px) {
-  html.sb-collapsed .sb:not(:hover) .sb-text { opacity: 0; max-width: 0; }
-  html.sb-collapsed .sb:not(:hover) .sb-toggle { display: none; }
-  html.sb-collapsed .sb:not(:hover) .sb-top { justify-content: center; }
-  html.sb-collapsed .sb:not(:hover) .sb-label { height: 1px; margin: 10px 8px; padding: 0; font-size: 0; background: rgba(255, 255, 255, .1); }
-  html.sb-collapsed .sb:hover { width: var(--sb-open); box-shadow: 24px 0 50px -22px rgba(0, 0, 0, .55); }
+  html.sb-collapsed .sb .sb-text { opacity: 0; max-width: 0; }
+  html.sb-collapsed .sb .sb-toggle { display: none; }
+  html.sb-collapsed .sb .sb-top { justify-content: center; }
+  html.sb-collapsed .sb .sb-label { height: 1px; margin: 10px 8px; padding: 0; font-size: 0; background: rgba(255, 255, 255, .1); }
 }
 
 @media (max-width: 991.98px) {
