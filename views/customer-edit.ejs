@@ -1,0 +1,53 @@
+<%- include('partials/header') %>
+
+<section class="panel narrow-panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-pencil-square"></i></span>
+      <div><h3>Editar ficha del cliente</h3><p>Los pagos anteriores no se modificarán</p></div>
+    </div>
+    <a href="/clientes"><i class="bi bi-arrow-left"></i> Volver a clientes</a>
+  </div>
+  <form class="row g-3" action="/clientes/<%= customer.id %>/actualizar" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-6">
+      <label class="form-label" for="first_name">Nombre</label>
+      <input class="form-control" id="first_name" name="first_name" value="<%= customer.first_name %>" required maxlength="70">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="last_name">Apellido</label>
+      <input class="form-control" id="last_name" name="last_name" value="<%= customer.last_name %>" required maxlength="70">
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="phone">Teléfono (WhatsApp)</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+        <input class="form-control" id="phone" name="phone" type="tel" inputmode="tel" maxlength="25" autocomplete="off" placeholder="809-555-1234"
+               value="<%= customer.phone ? formatPhone(customer.phone) : '' %>" data-wa-input="#waOpen" data-wa-name="#first_name">
+        <a class="btn-wa disabled" id="waOpen" target="_blank" rel="noopener noreferrer" aria-disabled="true" title="Abrir chat de WhatsApp">
+          <i class="bi bi-whatsapp"></i> WhatsApp
+        </a>
+      </div>
+      <div class="form-hint">Opcional. Déjalo vacío para quitar el teléfono.</div>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="address">Dirección</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+        <input class="form-control" id="address" name="address" value="<%= customer.address %>" required maxlength="180">
+      </div>
+    </div>
+    <div class="col-md-8">
+      <label class="form-label" for="payment_type">Tipo de pago</label>
+      <select class="form-select" id="payment_type" name="payment_type">
+        <option value="monthly" <%= customer.payment_type === 'monthly' ? 'selected' : '' %>>Mensualidad · RD$800</option>
+        <option value="daily" <%= customer.payment_type === 'daily' ? 'selected' : '' %>>Pase diario · RD$75</option>
+      </select>
+    </div>
+    <div class="col-md-4 d-flex align-items-end">
+      <button class="btn btn-primary w-100" data-loading-text="Guardando…"><i class="bi bi-check2"></i> Guardar cambios</button>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,110 @@
+<%- include('partials/header') %>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-person-plus"></i></span>
+      <div><h3>Registrar cliente</h3><p>Completa los datos para crear su ficha</p></div>
+    </div>
+  </div>
+  <form class="row g-3" action="/clientes" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-4">
+      <label class="form-label" for="first_name">Nombre</label>
+      <input class="form-control" id="first_name" name="first_name" required maxlength="70">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="last_name">Apellido</label>
+      <input class="form-control" id="last_name" name="last_name" required maxlength="70">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="payment_type">Tipo de pago</label>
+      <select class="form-select" id="payment_type" name="payment_type">
+        <option value="monthly">Mensualidad · RD$800</option>
+        <option value="daily">Pase diario · RD$75</option>
+      </select>
+    </div>
+    <div class="col-lg-6">
+      <label class="form-label" for="phone">Teléfono (WhatsApp)</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+        <input class="form-control" id="phone" name="phone" type="tel" inputmode="tel" maxlength="25" autocomplete="off" placeholder="809-555-1234"
+               data-wa-input="#waOpen" data-wa-name="#first_name">
+        <a class="btn-wa disabled" id="waOpen" target="_blank" rel="noopener noreferrer" aria-disabled="true" title="Abrir chat de WhatsApp">
+          <i class="bi bi-whatsapp"></i> WhatsApp
+        </a>
+      </div>
+      <div class="form-hint">Opcional. Con 10 dígitos se asume número dominicano (+1). Para otro país, incluye el código.</div>
+    </div>
+    <div class="col-lg-6">
+      <label class="form-label" for="address">Dirección</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+        <input class="form-control" id="address" name="address" required maxlength="180">
+      </div>
+    </div>
+    <div class="col-12 text-end">
+      <button class="btn btn-primary px-4" data-loading-text="Guardando…"><i class="bi bi-check2"></i> Guardar cliente</button>
+    </div>
+  </form>
+</section>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
+  <% [
+    { id: 'tblMonthly', list: monthly, title: 'Mensualidades', icon: 'calendar-check' },
+    { id: 'tblDaily', list: daily, title: 'Pases diarios', icon: 'lightning-charge' }
+  ].forEach((g, i) => { %>
+    <section class="panel anim-up" style="--i:<%= i + 1 %>">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="panel-icon <%= i ? 'blue' : '' %>"><i class="bi bi-<%= g.icon %>"></i></span>
+          <div><h3><%= g.title %></h3><p><%= g.list.length %> clientes activos</p></div>
+        </div>
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="search" class="form-control form-control-sm" placeholder="Buscar…" data-table-filter="#<%= g.id %>">
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table tbl table-hover align-middle mb-0" id="<%= g.id %>">
+          <thead><tr><th>Nombre</th><th>Dirección</th><th class="text-end">Acción</th></tr></thead>
+          <tbody>
+            <% g.list.forEach(c => { %>
+              <tr>
+                <td>
+                  <span class="mini-avatar"><%= c.first_name.slice(0,1).toUpperCase() %></span><b><%= c.first_name %> <%= c.last_name %></b>
+                  <div class="ms-4 ps-2">
+                    <% if (c.phone) { %>
+                      <a class="cust-phone" href="<%= waLink(c.phone, 'Hola ' + c.first_name + ', te saludamos desde Jaragua Gym.') %>" target="_blank" rel="noopener noreferrer" title="Escribir por WhatsApp">
+                        <i class="bi bi-whatsapp"></i> <%= formatPhone(c.phone) %>
+                      </a>
+                    <% } else { %>
+                      <span class="cust-phone-none">Sin teléfono</span>
+                    <% } %>
+                  </div>
+                </td>
+                <td class="text-secondary"><%= c.address %></td>
+                <td class="text-end text-nowrap">
+                  <% if (currentUser.role === 'admin') { %>
+                    <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/editar" data-bs-toggle="tooltip" title="Editar"><i class="bi bi-pencil-square"></i></a>
+                    <form class="d-inline" method="post" action="/clientes/<%= c.id %>/archivar" data-confirm="¿Archivar este cliente? El historial de pagos se conservará.">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <button class="btn btn-sm btn-soft-danger" data-bs-toggle="tooltip" title="Archivar"><i class="bi bi-archive"></i></button>
+                    </form>
+                  <% } else { %>
+                    <span class="text-secondary small"><i class="bi bi-eye"></i> Solo lectura</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% if (!g.list.length) { %><p class="empty"><i class="bi bi-inbox"></i> Aún no hay clientes en esta sección.</p><% } %>
+    </section>
+  <% }) %>
+</div>
+
+<div class="notice"><i class="bi bi-info-circle"></i> La edición y el archivo de clientes están reservados al administrador. El archivo conserva los pagos históricos.</div>
+
+<%- include('partials/footer') %>
