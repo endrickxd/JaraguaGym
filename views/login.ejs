@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#052e22">
+  <title>Acceso | Jaragua Gym</title>
+  <link rel="icon" type="image/png" href="/img/logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/inter/400.css">
+  <link rel="stylesheet" href="/vendor/fonts/inter/600.css">
+  <link rel="stylesheet" href="/vendor/fonts/manrope/800.css">
+  <link rel="stylesheet" href="/css/login.css?v=<%= assetV %>">
+</head>
+<body class="lg-body">
+
+<%# Iconos en línea: el login no depende de Bootstrap, Tailwind ni de fuentes de iconos %>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-user" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 0 0-16 0M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 8v5M12 16.5v.01M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M16 21v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 19.5V21M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 21v-1.5a4.5 4.5 0 0 0-3-4.2M15.5 4.7a3.5 3.5 0 0 1 0 6.6"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6l8-3z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<main class="lg-wrap">
+
+  <section class="lg-hero">
+    <span class="lg-blob b1"></span><span class="lg-blob b2"></span>
+    <div class="lg-hero-inner">
+      <div class="lg-brand">
+        <img class="lg-logo" src="/img/logo.png" alt="Jaragua Gym">
+        <span><b>JARAGUA GYM</b><small>ADMINISTRACIÓN</small></span>
+      </div>
+
+      <div>
+        <h2>Si tienes salud,<br><span>tienes el mundo.</span></h2>
+        <p>Clientes, cobros, inventario y cierre de caja en un solo lugar. Tu gimnasio, bajo control.</p>
+        <ul class="lg-features">
+          <li><i><svg><use href="#i-users"/></svg></i> Mensualidades y pases diarios</li>
+          <li><i><svg><use href="#i-receipt"/></svg></i> Facturas imprimibles al instante</li>
+          <li><i><svg><use href="#i-chart"/></svg></i> Ganancias y cuadre diario</li>
+        </ul>
+      </div>
+
+      <small class="lg-foot">© Jaragua Gym</small>
+    </div>
+  </section>
+
+  <section class="lg-side">
+    <form class="lg-card <%= error ? 'is-error' : '' %>" id="loginForm" action="/login" method="post" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <img class="lg-card-logo" src="/img/logo.png" alt="Jaragua Gym">
+      <p class="lg-card-slogan">Si tienes salud, tienes el mundo</p>
+      <span class="lg-eyebrow">CONTROL Y ADMINISTRACIÓN</span>
+      <h1>Bienvenido de nuevo</h1>
+      <p class="lg-sub">Inicia sesión para continuar</p>
+
+      <% if (typeof notice !== 'undefined' && notice) { %>
+        <div class="lg-notice" role="status"><svg><use href="#i-alert"/></svg><span><%= notice %></span></div>
+      <% } %>
+
+      <div class="lg-alert" id="loginAlert" role="alert" <%- error ? '' : 'hidden' %>>
+        <svg><use href="#i-alert"/></svg>
+        <span id="loginAlertText"><%= error || '' %></span>
+      </div>
+
+      <div class="lg-field">
+        <label for="username">Usuario</label>
+        <div class="lg-input">
+          <svg class="lg-ico"><use href="#i-user"/></svg>
+          <input id="username" name="username" autocomplete="username" placeholder="Tu usuario" required autofocus>
+        </div>
+      </div>
+
+      <div class="lg-field">
+        <label for="password">Contraseña</label>
+        <div class="lg-input">
+          <svg class="lg-ico"><use href="#i-lock"/></svg>
+          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+          <button type="button" class="lg-eye" id="togglePassword" aria-label="Mostrar contraseña" aria-pressed="false">
+            <svg class="eye-on"><use href="#i-eye"/></svg>
+            <svg class="eye-off"><use href="#i-eye-off"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button class="lg-btn" type="submit" id="loginBtn"><span>Iniciar sesión</span></button>
+
+      <small class="lg-note"><svg><use href="#i-shield"/></svg> Acceso exclusivo para el personal autorizado.</small>
+    </form>
+  </section>
+</main>
+
+<% if (typeof loggedOut !== 'undefined' && loggedOut) { %>
+  <div class="lg-toast" id="logoutToast" role="status">
+    <svg><use href="#i-check"/></svg>
+    <span>Sesión cerrada correctamente.</span>
+    <button type="button" id="toastClose" aria-label="Cerrar aviso"><svg><use href="#i-x"/></svg></button>
+  </div>
+<% } %>
+
+<script src="/js/login.js?v=<%= assetV %>" defer></script>
+</body>
+</html>
