@@ -1,0 +1,46 @@
+*, *::before, *::after { box-sizing: border-box; }
+:root { --g600: #059669; --g700: #047857; --g900: #064e3b; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+html, body { margin: 0; }
+.rcp-page { min-height: 100vh; padding: 32px 12px; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); background: linear-gradient(180deg, #ecf5f0, #f6f8f7); -webkit-font-smoothing: antialiased; }
+.rcp { width: min(100%, 460px); margin: 0 auto; padding: 30px 30px 24px; background: #fff; border-radius: 20px; border-top: 6px solid var(--g600); box-shadow: 0 25px 50px -25px rgba(5, 46, 34, .35); }
+
+.rcp-head { text-align: center; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.rcp-logo { width: 92px; height: 92px; display: block; margin: 0 auto 10px; border-radius: 50%; object-fit: cover; }
+.rcp-head h1 { margin: 0; font: 800 1.35rem 'Manrope', 'Inter', sans-serif; letter-spacing: 2px; }
+.rcp-slogan { margin: 6px 0 0; font-size: .86rem; font-style: italic; color: var(--g700); letter-spacing: .3px; }
+
+.rcp-title { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 6px; font-weight: 700; font-size: .95rem; }
+.rcp-tag { padding: 4px 12px; border-radius: 999px; font-size: .68rem; font-weight: 800; letter-spacing: 1px; }
+.rcp-tag.orig { color: var(--g700); background: #ecfdf5; border: 1px solid #a7f3d0; }
+.rcp-tag.copy { color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; }
+.rcp-number { margin-bottom: 14px; font-size: .78rem; color: var(--muted); }
+.rcp-number b { color: var(--ink); font-size: .92rem; letter-spacing: .5px; }
+
+.rcp-rows, .rcp-sign { margin: 0; }
+.rcp-rows > div, .rcp-sign > div { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; font-size: .86rem; border-bottom: 1px dashed var(--line); }
+.rcp-rows dt, .rcp-sign dt { margin: 0; color: var(--muted); }
+.rcp-rows dd, .rcp-sign dd { margin: 0; font-weight: 600; text-align: right; }
+
+.rcp-total { display: flex; justify-content: space-between; align-items: center; margin: 18px 0; padding: 14px 16px; border-radius: 14px; background: #f3faf6; border: 1px solid #d1fae5; }
+.rcp-total span { font-size: .72rem; font-weight: 700; letter-spacing: 1px; color: var(--muted); }
+.rcp-total strong { font: 800 1.7rem 'Manrope', 'Inter', sans-serif; color: var(--g700); }
+
+.rcp-sign { padding: 6px 14px; border-radius: 12px; background: #f8fafc; }
+.rcp-sign > div:last-child { border-bottom: 0; }
+.rcp-sign dd { font-size: .82rem; }
+.rcp-thanks { margin: 20px 0 4px; text-align: center; font-weight: 600; color: var(--g900); }
+.rcp-foot { margin: 0; text-align: center; font-size: .7rem; color: var(--muted); }
+
+.rcp-actions { display: grid; gap: 10px; margin-top: 20px; }
+.rcp-print { height: 48px; border: 0; border-radius: 12px; cursor: pointer; font: 700 .95rem 'Inter', sans-serif; color: #fff; background: linear-gradient(135deg, #059669, #047857); box-shadow: 0 10px 22px -12px rgba(5, 150, 105, .85); transition: transform .15s; }
+.rcp-print:hover { transform: translateY(-1px); }
+.rcp-back { text-align: center; font-size: .85rem; font-weight: 600; color: var(--g700); text-decoration: none; }
+.rcp-back:hover { text-decoration: underline; }
+
+@media print {
+  @page { margin: 10mm; }
+  .rcp-page { padding: 0; background: #fff; }
+  .rcp { width: 100%; max-width: 480px; box-shadow: none; border-radius: 0; border-top-width: 4px; padding: 6px 4px; }
+  .rcp, .rcp-tag, .rcp-total, .rcp-sign, .rcp-logo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+}

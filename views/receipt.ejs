@@ -1,0 +1,64 @@
+<%
+  const num = String(p.id).padStart(6, '0');
+  const isCopy = copyNumber > 0;
+  const total = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP', maximumFractionDigits: 0 }).format(p.amount);
+  const printedAt = new Date().toLocaleString('es-DO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+%>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Factura <%= num %> | Jaragua Gym</title>
+  <link rel="icon" type="image/png" href="/img/logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/inter/400.css">
+  <link rel="stylesheet" href="/vendor/fonts/inter/600.css">
+  <link rel="stylesheet" href="/vendor/fonts/manrope/800.css">
+  <link rel="stylesheet" href="/css/receipt.css?v=<%= assetV %>">
+</head>
+<body class="rcp-page">
+  <article class="rcp">
+
+    <header class="rcp-head">
+      <img class="rcp-logo" src="/img/logo.png" alt="Jaragua Gym">
+      <h1>JARAGUA GYM</h1>
+      <p class="rcp-slogan">Si tienes salud, tienes el mundo</p>
+    </header>
+
+    <div class="rcp-title">
+      <span>Comprobante de pago</span>
+      <span class="rcp-tag <%= isCopy ? 'copy' : 'orig' %>"><%= isCopy ? 'COPIA ' + copyNumber : 'ORIGINAL' %></span>
+    </div>
+    <div class="rcp-number">Factura N.º <b><%= num %></b></div>
+
+    <dl class="rcp-rows">
+      <div><dt>Cliente</dt><dd><%= p.first_name ? p.first_name + ' ' + p.last_name : 'Cliente archivado' %></dd></div>
+      <div><dt>Concepto</dt><dd><%= p.payment_type === 'monthly' ? 'Mensualidad' : 'Pase diario' %></dd></div>
+      <div><dt>Fecha de pago</dt><dd><%= p.paid_at %></dd></div>
+      <% if (p.expires_at) { %><div><dt>Válido hasta</dt><dd><%= p.expires_at %></dd></div><% } %>
+      <div><dt>Método</dt><dd><%= p.method === 'cash' ? 'Efectivo' : 'Transferencia' %></dd></div>
+      <% if (p.reference) { %><div><dt>Referencia</dt><dd><%= p.reference %></dd></div><% } %>
+    </dl>
+
+    <div class="rcp-total"><span>TOTAL PAGADO</span><strong><%= total %></strong></div>
+
+    <section class="rcp-sign">
+      <div><dt>Registrado por</dt><dd><%= p.issuer_name || 'Usuario no disponible' %></dd></div>
+      <div><dt>Fecha de registro</dt><dd><%= fmtDateTime(p.created_at) %></dd></div>
+      <% if (isCopy) { %>
+        <div><dt>Copia impresa por</dt><dd><%= currentUser.fullName %></dd></div>
+        <div><dt>Fecha de impresión</dt><dd><%= printedAt %></dd></div>
+      <% } %>
+    </section>
+
+    <p class="rcp-thanks">Gracias por entrenar con nosotros.</p>
+    <p class="rcp-foot">Conserve este comprobante. Cualquier reimpresión queda registrada y se marca como copia.</p>
+
+    <div class="rcp-actions no-print">
+      <button class="rcp-print" id="printReceipt" type="button">Imprimir factura</button>
+      <a class="rcp-back" href="/pagos">Volver a pagos</a>
+    </div>
+  </article>
+  <script src="/js/receipt.js?v=<%= assetV %>" defer></script>
+</body>
+</html>
