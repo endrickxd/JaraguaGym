@@ -84,17 +84,15 @@
                   </div>
                 </td>
                 <td class="text-secondary"><%= c.address %></td>
-                <td class="text-end text-nowrap">
-                  <% if (currentUser.role === 'admin') { %>
-                    <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/editar" data-bs-toggle="tooltip" title="Editar"><i class="bi bi-pencil-square"></i></a>
-                    <form class="d-inline" method="post" action="/clientes/<%= c.id %>/archivar" data-confirm="¿Archivar este cliente? El historial de pagos se conservará.">
-                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                      <button class="btn btn-sm btn-soft-danger" data-bs-toggle="tooltip" title="Archivar"><i class="bi bi-archive"></i></button>
-                    </form>
-                  <% } else { %>
-                    <span class="text-secondary small"><i class="bi bi-eye"></i> Solo lectura</span>
-                  <% } %>
-                </td>
+               <td class="text-end text-nowrap">
+  <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/editar" data-bs-toggle="tooltip" title="Editar"><i class="bi bi-pencil-square"></i></a>
+  <% if (currentUser.role === 'admin') { %>
+    <form class="d-inline" method="post" action="/clientes/<%= c.id %>/archivar" data-confirm="¿Archivar este cliente? El historial de pagos se conservará.">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-sm btn-soft-danger" data-bs-toggle="tooltip" title="Archivar"><i class="bi bi-archive"></i></button>
+    </form>
+  <% } %>
+</td>
               </tr>
             <% }) %>
           </tbody>
@@ -104,7 +102,6 @@
     </section>
   <% }) %>
 </div>
-
-<div class="notice"><i class="bi bi-info-circle"></i> La edición y el archivo de clientes están reservados al administrador. El archivo conserva los pagos históricos.</div>
+<div class="notice"><i class="bi bi-info-circle"></i> Todo el personal puede corregir los datos de un cliente. Archivarlo está reservado al administrador y conserva los pagos históricos.</div>
 
 <%- include('partials/footer') %>
