@@ -87,3 +87,13 @@ html.sb-collapsed .sb-toggle i { transform: rotate(180deg); }
 .acc-facts span { color: #64748b; }
 .pw-rules { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; font-size: .78rem; line-height: 1.6; color: #4d6b5d; background: #f1f8f4; border: 1px solid #dcefe4; }
 .pw-rules b { color: #065f46; }
+.btn-wa-sm { padding: .32rem .7rem; font-size: .78rem; border-radius: .6rem; }
+
+
+.badge-void { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.void-row td { color: #9ca3af; }
+.void-row td b { text-decoration: line-through; }
+.link-danger { color: #b91c1c; }
+.void-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0 0 16px; }
+.void-summary dt { font-size: 12px; color: #6b7280; }
+.void-summary dd { margin: 0; font-weight: 600; }

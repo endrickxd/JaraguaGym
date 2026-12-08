@@ -58,11 +58,19 @@
         <thead><tr><th>Cliente</th><th>Fecha</th><th>Monto</th><th></th></tr></thead>
         <tbody>
           <% recent.forEach(p => { %>
-            <tr>
-              <td><%= p.first_name || 'Cliente archivado' %> <%= p.last_name || '' %></td>
+            <tr<%- p.voided_at ? ' class="void-row"' : '' %>>
+              <td>
+                <%= p.first_name || 'Cliente archivado' %> <%= p.last_name || '' %>
+                <% if (p.voided_at) { %><span class="badge-void" title="<%= p.void_reason %>">ANULADO</span><% } %>
+              </td>
               <td class="text-secondary"><%= p.paid_at %></td>
               <td><b><%= money(p.amount) %></b></td>
-              <td class="text-end"><a class="btn btn-sm btn-soft" href="/pagos/<%= p.id %>/factura" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Factura</a></td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-soft" href="/pagos/<%= p.id %>/factura" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Factura</a>
+                <% if (currentUser && currentUser.role === 'admin' && !p.voided_at) { %>
+                  <a class="btn btn-sm btn-outline-danger" href="/pagos/<%= p.id %>/anular"><i class="bi bi-x-octagon"></i> Anular</a>
+                <% } %>
+              </td>
             </tr>
           <% }) %>
         </tbody>

@@ -1,0 +1,98 @@
+<%- include('partials/header') %>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-3 tw-gap-4 tw-mb-4">
+  <section class="panel anim-up">
+    <div class="acc-avatar"><%= me.full_name.slice(0, 1).toUpperCase() %></div>
+    <h2 class="acc-name"><%= me.full_name %></h2>
+    <p class="acc-user">@<%= me.username %></p>
+    <span class="acc-role"><%= me.role === 'admin' ? 'Administrador' : 'Operador' %></span>
+    <ul class="acc-facts">
+      <li><span>Miembro desde</span><b><%= fmtDateTime(me.created_at).split(',')[0] %></b></li>
+      <li><span>Cierre por inactividad</span><b><%= idleMinutes %> min</b></li>
+      <li><span>Sesión</span><b>Protegida</b></li>
+    </ul>
+  </section>
+
+  <section class="panel xl:tw-col-span-2 anim-up" style="--i:1">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon amber"><i class="bi bi-shield-lock"></i></span>
+        <div><h3>Cambiar contraseña</h3><p>Usa una contraseña que no utilices en ningún otro sitio</p></div>
+      </div>
+    </div>
+
+    <% if (done) { %>
+      <div class="alert alert-success d-flex align-items-center gap-2 py-2"><i class="bi bi-check-circle-fill"></i> Contraseña actualizada correctamente.</div>
+    <% } %>
+    <% if (error) { %>
+      <div class="alert alert-danger d-flex align-items-center gap-2 py-2" role="alert"><i class="bi bi-exclamation-circle-fill"></i> <%= error %></div>
+    <% } %>
+
+    <form class="row g-3" action="/cuenta/password" method="post" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-12">
+        <label class="form-label" for="current_password">Contraseña actual</label>
+        <div class="input-group">
+          <input class="form-control" type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+          <button class="btn btn-toggle" type="button" data-toggle-password="#current_password" aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="new_password">Nueva contraseña</label>
+        <div class="input-group">
+          <input class="form-control" type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="10" maxlength="100" required>
+          <button class="btn btn-toggle" type="button" data-toggle-password="#new_password" aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="confirm_password">Confirmar nueva contraseña</label>
+        <div class="input-group">
+          <input class="form-control" type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" minlength="10" maxlength="100" required>
+          <button class="btn btn-toggle" type="button" data-toggle-password="#confirm_password" aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <div class="col-12">
+        <button class="btn btn-primary" data-loading-text="Guardando…"><i class="bi bi-check2"></i> Actualizar contraseña</button>
+      </div>
+    </form>
+
+    <div class="pw-rules">
+      <b>Requisitos:</b> mínimo 10 caracteres, con letras y números, y distinta de la actual.
+      Tras 5 intentos fallidos con la contraseña actual, el cambio se bloquea temporalmente.
+    </div>
+  </section>
+</div>
+
+<section class="panel anim-up" style="--i:2">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon blue"><i class="bi bi-clock-history"></i></span>
+      <div><h3>Actividad de seguridad reciente</h3><p>Accesos, intentos fallidos y cambios de contraseña de tu cuenta</p></div>
+    </div>
+  </div>
+  <% if (activity.length) { %>
+    <div class="table-responsive">
+      <table class="table tbl align-middle mb-0">
+        <thead><tr><th>Fecha</th><th>Evento</th><th>Dirección IP</th></tr></thead>
+        <tbody>
+          <% activity.forEach(a => { %>
+            <tr>
+              <td class="text-secondary text-nowrap"><%= fmtDateTime(a.created_at) %></td>
+              <td>
+                <% if (a.action === 'LOGIN') { %><span class="badge rounded-pill badge-soft-success">Inicio de sesión</span>
+                <% } else if (a.action === 'LOGIN_FAILED') { %><span class="badge rounded-pill badge-soft-danger">Intento fallido</span>
+                <% } else { %><span class="badge rounded-pill badge-soft-info">Contraseña cambiada</span><% } %>
+              </td>
+              <td class="text-secondary"><%= a.ip || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="form-hint mb-0">Si ves un intento fallido que no reconoces, cambia tu contraseña y avisa al administrador.</p>
+  <% } else { %>
+    <p class="empty"><i class="bi bi-inbox"></i> Todavía no hay actividad registrada.</p>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

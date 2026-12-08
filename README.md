@@ -60,7 +60,7 @@ Jaragua Gym centraliza la operaci처n en una aplicaci처n web simple y de costo m�
 
 | Panel de resumen | Gesti처n de clientes |
 |---|---|
-| <img src="docs/screenshots/HomeJG.png" width="100%" alt="Panel de resumen"> | <img src="docs/screenshots/clientesjg.png" width="100%" alt="Gesti처n de clientes"> |
+| <img src="docs/screenshots/HomeJG.png" width="100%" alt="Panel de resumen"> | <img src="docs/screenshots/Clientesjg.png" width="100%" alt="Gesti처n de clientes"> |
 
 | Factura imprimible | Caja y cierre diario |
 |---|---|

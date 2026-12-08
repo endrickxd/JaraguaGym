@@ -44,3 +44,12 @@ html, body { margin: 0; }
   .rcp, .rcp-tag, .rcp-total, .rcp-sign, .rcp-logo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .no-print { display: none !important; }
 }
+
+
+.rcp-tag.void { background: #b91c1c; color: #fff; }
+.rcp-void { border: 2px solid #b91c1c; color: #b91c1c; border-radius: 8px; padding: 10px 12px; margin: 10px 0; text-align: center; font-size: 13px; }
+.rcp-void strong { display: block; font-size: 16px; letter-spacing: .08em; margin-bottom: 4px; }
+.rcp-void p { margin: 2px 0; }
+.rcp-total.is-void strong { text-decoration: line-through; color: #9ca3af; }
+.rcp-void-link { color: #b91c1c; }
+@media print { .rcp-void { border-color: #000; color: #000; } .rcp-tag.void { background: #000; color: #fff; } }

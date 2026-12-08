@@ -65,3 +65,8 @@ CREATE INDEX IF NOT EXISTS idx_customers_payment_type ON customers(payment_type,
 const customerColumns = db.prepare('PRAGMA table_info(customers)').all().map(c => c.name);
 if (!customerColumns.includes('phone')) db.exec('ALTER TABLE customers ADD COLUMN phone TEXT');
 module.exports = db;
+// Anulación de pagos
+const paymentCols = db.prepare('PRAGMA table_info(payments)').all().map(c => c.name);
+if (!paymentCols.includes('voided_at')) db.exec('ALTER TABLE payments ADD COLUMN voided_at TEXT');
+if (!paymentCols.includes('voided_by')) db.exec('ALTER TABLE payments ADD COLUMN voided_by INTEGER');
+if (!paymentCols.includes('void_reason')) db.exec('ALTER TABLE payments ADD COLUMN void_reason TEXT');

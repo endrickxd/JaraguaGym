@@ -1,5 +1,6 @@
 <%
   const num = String(p.id).padStart(6, '0');
+  const isVoid = !!p.voided_at;
   const isCopy = copyNumber > 0;
   const total = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP', maximumFractionDigits: 0 }).format(p.amount);
   const printedAt = new Date().toLocaleString('es-DO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -27,9 +28,17 @@
 
     <div class="rcp-title">
       <span>Comprobante de pago</span>
-      <span class="rcp-tag <%= isCopy ? 'copy' : 'orig' %>"><%= isCopy ? 'COPIA ' + copyNumber : 'ORIGINAL' %></span>
+      <span class="rcp-tag <%= isVoid ? 'void' : (isCopy ? 'copy' : 'orig') %>"><%= isVoid ? 'ANULADA' : (isCopy ? 'COPIA ' + copyNumber : 'ORIGINAL') %></span>
     </div>
     <div class="rcp-number">Factura N.º <b><%= num %></b></div>
+
+    <% if (isVoid) { %>
+    <div class="rcp-void">
+      <strong>FACTURA ANULADA</strong>
+      <p>Motivo: <%= p.void_reason %></p>
+      <p>Anulada por <%= p.void_by_name || 'usuario no disponible' %> el <%= fmtDateTime(p.voided_at) %></p>
+    </div>
+    <% } %>
 
     <dl class="rcp-rows">
       <div><dt>Cliente</dt><dd><%= p.first_name ? p.first_name + ' ' + p.last_name : 'Cliente archivado' %></dd></div>
@@ -40,7 +49,7 @@
       <% if (p.reference) { %><div><dt>Referencia</dt><dd><%= p.reference %></dd></div><% } %>
     </dl>
 
-    <div class="rcp-total"><span>TOTAL PAGADO</span><strong><%= total %></strong></div>
+    <div class="rcp-total <%= isVoid ? 'is-void' : '' %>"><span><%= isVoid ? 'TOTAL (SIN VALOR)' : 'TOTAL PAGADO' %></span><strong><%= total %></strong></div>
 
     <section class="rcp-sign">
       <div><dt>Registrado por</dt><dd><%= p.issuer_name || 'Usuario no disponible' %></dd></div>
@@ -57,6 +66,7 @@
     <div class="rcp-actions no-print">
       <button class="rcp-print" id="printReceipt" type="button">Imprimir factura</button>
       <a class="rcp-back" href="/pagos">Volver a pagos</a>
+      <% if (currentUser.role === 'admin' && !isVoid) { %><a class="rcp-back rcp-void-link" href="/pagos/<%= p.id %>/anular">Anular pago</a><% } %>
     </div>
   </article>
   <script src="/js/receipt.js?v=<%= assetV %>" defer></script>

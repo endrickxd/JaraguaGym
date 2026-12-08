@@ -11,7 +11,7 @@ const M = v => ({ v, s: 'money' });
 const sum = (rows, i) => rows.reduce((t, r) => t + (Number(r[i]) || 0), 0);
 
 function withTotals(rows, header, sumCols) {
-  const last = Math.max(rows.length, 1) + 1;        
+  const last = Math.max(rows.length, 1) + 1;           // última fila del rango de datos (fila 1 = encabezado)
   const totalRow = header.map((_, i) => {
     if (i === 0) return { v: 'TOTAL', s: 'totalLabel' };
     if (!sumCols.includes(i)) return { v: '', s: 'totalLabel' };
@@ -32,7 +32,12 @@ exports.buildMonthly = (mes, generatedBy) => {
   const payments = db.prepare(
     `SELECT p.id, p.paid_at, c.first_name, c.last_name, p.payment_type, p.method, p.amount, p.expires_at, p.reference, p.notes, u.full_name AS issuer
        FROM payments p LEFT JOIN customers c ON c.id = p.customer_id LEFT JOIN users u ON u.id = p.created_by
-      WHERE p.paid_at BETWEEN ? AND ? ORDER BY p.paid_at, p.id`
+      WHERE p.voided_at IS NULL AND p.paid_at BETWEEN ? AND ? ORDER BY p.paid_at, p.id`
+  ).all(start, end);
+  const voided = db.prepare(
+    `SELECT p.id, p.paid_at, c.first_name, c.last_name, p.payment_type, p.method, p.amount, p.voided_at, p.void_reason, vu.full_name AS voider
+       FROM payments p LEFT JOIN customers c ON c.id = p.customer_id LEFT JOIN users vu ON vu.id = p.voided_by
+      WHERE p.voided_at IS NOT NULL AND p.paid_at BETWEEN ? AND ? ORDER BY p.paid_at, p.id`
   ).all(start, end);
   const sales = db.prepare(
     `SELECT s.sold_at, pr.name, pr.category, s.quantity, s.unit_price, s.total, s.method, u.full_name AS issuer
@@ -51,14 +56,20 @@ exports.buildMonthly = (mes, generatedBy) => {
   ).all(start, end);
   const customers = db.prepare(
     `SELECT c.first_name, c.last_name, c.payment_type, c.phone, c.address,
-            (SELECT MAX(p.expires_at) FROM payments p WHERE p.customer_id = c.id AND p.payment_type = 'monthly') AS expires_at
+            (SELECT MAX(p.expires_at) FROM payments p WHERE p.customer_id = c.id AND p.payment_type = 'monthly' AND p.voided_at IS NULL) AS expires_at
        FROM customers c WHERE c.active = 1 ORDER BY c.payment_type, c.first_name, c.last_name`
   ).all();
 
+  // ----- Hojas de detalle -----
   const payRows = payments.map(p => [
     String(p.id).padStart(6, '0'), D(p.paid_at), p.first_name ? `${p.first_name} ${p.last_name}` : 'Cliente archivado',
     TYPE[p.payment_type] || p.payment_type, METHOD[p.method] || p.method, M(p.amount), D(p.expires_at), p.reference || '', p.issuer || '', p.notes || ''
   ]);
+  const voidRows = voided.map(p => [
+    String(p.id).padStart(6, '0'), D(p.paid_at), p.first_name ? `${p.first_name} ${p.last_name}` : 'Cliente archivado',
+    TYPE[p.payment_type] || p.payment_type, METHOD[p.method] || p.method, M(p.amount), p.void_reason || '', p.voider || '', p.voided_at || ''
+  ]);
+  const voidHeader = ['Factura N.º', 'Fecha de pago', 'Cliente', 'Concepto', 'Método', 'Monto', 'Motivo de anulación', 'Anulado por', 'Fecha de anulación (UTC)'].map(H);
   const payHeader = ['Factura N.º', 'Fecha de pago', 'Cliente', 'Concepto', 'Método', 'Monto', 'Válido hasta', 'Referencia', 'Registrado por', 'Notas'].map(H);
 
   const saleRows = sales.map(s => [D(s.sold_at), s.name, s.category, s.quantity, M(s.unit_price), M(s.total), METHOD[s.method] || s.method, s.issuer || '']);
@@ -100,12 +111,15 @@ exports.buildMonthly = (mes, generatedBy) => {
     [{ v: 'Ventas registradas', s: 'text' }, sales.length],
     [{ v: 'Gastos registrados', s: 'text' }, expenses.length],
     [{ v: 'Cierres de caja realizados', s: 'text' }, closings.length],
-    [{ v: 'Clientes activos (hoy)', s: 'text' }, customers.length]
+    [{ v: 'Clientes activos (hoy)', s: 'text' }, customers.length],
+    [{ v: 'Pagos anulados (no incluidos en los ingresos)', s: 'text' }, voided.length],
+    [{ v: 'Monto anulado', s: 'text' }, M(voided.reduce((t, p) => t + p.amount, 0))]
   ];
 
   return buildXlsx([
     { name: 'Resumen', rows: resumen, widths: [46, 20], hideGrid: true },
     { name: 'Pagos', rows: withTotals(payRows, payHeader, [5]), widths: [12, 14, 28, 15, 15, 14, 14, 20, 22, 28], freezeHeader: true, filterRows: payRows.length },
+    { name: 'Anulaciones', rows: [voidHeader, ...voidRows], widths: [12, 14, 28, 15, 15, 14, 40, 22, 24], freezeHeader: true, filterRows: voidRows.length },
     { name: 'Ventas', rows: withTotals(saleRows, saleHeader, [5]), widths: [14, 28, 18, 11, 16, 14, 15, 22], freezeHeader: true, filterRows: saleRows.length },
     { name: 'Gastos', rows: withTotals(expRows, expHeader, [3]), widths: [14, 40, 15, 14, 22], freezeHeader: true, filterRows: expRows.length },
     { name: 'Cierres de caja', rows: withTotals(closeRows, closeHeader, [1, 2, 3, 4, 5]), widths: [14, 20, 24, 14, 18, 20, 22], freezeHeader: true, filterRows: closeRows.length },

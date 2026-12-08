@@ -1,0 +1,34 @@
+<%- include('partials/header') %>
+<div class="two-col">
+  <section class="panel">
+    <div class="panel-head"><div><h3>Anular pago</h3><p>Factura N.º <%= String(p.id).padStart(6, '0') %></p></div></div>
+
+    <dl class="void-summary">
+      <div><dt>Cliente</dt><dd><%= p.first_name ? p.first_name + ' ' + p.last_name : 'Cliente archivado' %></dd></div>
+      <div><dt>Concepto</dt><dd><%= p.payment_type === 'monthly' ? 'Mensualidad' : 'Pase diario' %></dd></div>
+      <div><dt>Fecha de pago</dt><dd><%= p.paid_at %></dd></div>
+      <div><dt>Monto</dt><dd><b><%= money(p.amount) %></b></dd></div>
+    </dl>
+
+    <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+
+    <form class="stack-form" action="/pagos/<%= p.id %>/anular" method="post" autocomplete="off">
+      <% if (typeof csrfToken !== 'undefined') { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
+      <label>Motivo de la anulación
+        <textarea name="reason" rows="3" minlength="5" maxlength="200" required placeholder="Ej.: cobro registrado al cliente equivocado"><%= reason %></textarea>
+      </label>
+      <label>Confirma tu contraseña
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <button class="btn primary" type="submit">Anular pago</button>
+      <a class="btn" href="/pagos/<%= p.id %>/factura">Cancelar</a>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h3>Qué ocurre al anular</h3></div></div>
+    <p class="notice">El pago no se borra: queda marcado como ANULADO con el motivo, quién lo anuló y cuándo. Deja de sumar en el dashboard, la caja y el reporte de Excel, y la factura se imprime con la marca de anulada.</p>
+    <p class="notice">No se puede anular un pago de un día con la caja cerrada, ni una mensualidad que ya tiene otra posterior del mismo cliente.</p>
+  </section>
+</div>
+<%- include('partials/footer') %>
