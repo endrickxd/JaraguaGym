@@ -1,0 +1,36 @@
+<%- include('partials/header') %>
+
+<section class="panel narrow-panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-pencil-square"></i></span>
+      <div><h3>Editar producto</h3><p>Cambiar el precio no modifica las ventas anteriores</p></div>
+    </div>
+    <a href="/productos"><i class="bi bi-arrow-left"></i> Volver a productos</a>
+  </div>
+  <form class="row g-3" action="/productos/<%= product.id %>/actualizar" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-7">
+      <label class="form-label" for="name">Nombre</label>
+      <input class="form-control" id="name" name="name" value="<%= product.name %>" required maxlength="80">
+    </div>
+    <div class="col-md-5">
+      <label class="form-label" for="category">Categoría</label>
+      <input class="form-control" id="category" name="category" value="<%= product.category %>" required maxlength="50">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="price">Precio (RD$)</label>
+      <input class="form-control" type="number" id="price" name="price" value="<%= product.price %>" min="0" step="1" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="stock">Stock disponible</label>
+      <input class="form-control" type="number" id="stock" name="stock" value="<%= product.stock %>" min="0" step="1" required>
+      <div class="form-hint">Úsalo para corregir el inventario. Cada cambio queda registrado en la bitácora.</div>
+    </div>
+    <div class="col-12 text-end">
+      <button class="btn btn-primary px-4" data-loading-text="Guardando…"><i class="bi bi-check2"></i> Guardar cambios</button>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/footer') %>
