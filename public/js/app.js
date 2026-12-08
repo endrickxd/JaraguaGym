@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (desktop.matches) setCollapsed(!root.classList.contains('sb-collapsed'));
     else document.body.classList.toggle('sidebar-open');
   };
-  setTimeout(() => root.classList.add('sb-anim'), 60); // activa las transiciones después de la primera pintura
+  setTimeout(() => root.classList.add('sb-anim'), 60); 
   $('#sidebarToggle')?.addEventListener('click', toggleSidebar);
   $('#sbToggle')?.addEventListener('click', toggleSidebar);
   $('#sidebarBackdrop')?.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
@@ -108,8 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' + (btn.dataset.loadingText || 'Procesando…');
     setTimeout(() => { btn.disabled = true; }, 0);
   };
-  $$('form:not([data-confirm]):not([data-logout])').forEach(form => form.addEventListener('submit', () => busy(form)));
-  window.addEventListener('pageshow', e => {
+$$('form:not([data-confirm]):not([data-logout]):not([data-download])').forEach(form => form.addEventListener('submit', () => busy(form)));  window.addEventListener('pageshow', e => {
     if (!e.persisted) return;
     $$('button[data-loading]').forEach(b => { b.innerHTML = b.dataset.html; b.disabled = false; delete b.dataset.loading; });
   });

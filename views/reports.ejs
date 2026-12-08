@@ -1,0 +1,28 @@
+<%- include('partials/header') %>
+
+<section class="panel narrow-panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-file-earmark-excel"></i></span>
+      <div><h3>Reporte mensual en Excel</h3><p>Descarga todo lo del mes en un solo archivo</p></div>
+    </div>
+  </div>
+
+  <form class="row g-3 align-items-end" action="/reportes/mensual" method="get" data-download>
+    <div class="col-sm-7">
+      <label class="form-label" for="mes">Mes a descargar</label>
+      <input class="form-control" type="month" id="mes" name="mes" value="<%= defaultMonth %>" max="<%= defaultMonth %>" required>
+    </div>
+    <div class="col-sm-5">
+      <button class="btn btn-primary w-100" type="submit"><i class="bi bi-download"></i> Descargar Excel</button>
+    </div>
+  </form>
+
+  <div class="pw-rules">
+    <b>El archivo incluye seis hojas:</b> Resumen del mes, Pagos, Ventas de productos, Gastos, Cierres de caja y Clientes activos.
+    Los totales del Resumen son fórmulas, así que se actualizan si se corrige algún dato en Excel.
+    El reporte contiene datos de clientes y finanzas: guárdalo en un lugar seguro y compártelo solo con quien corresponda.
+  </div>
+</section>
+
+<%- include('partials/footer') %>
