@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<%- include('partials/flash') %>
 
 <div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
   <section class="panel anim-up">
@@ -30,12 +31,12 @@
         </div>
         <div class="col-sm-6">
           <label class="form-label">Fecha de pago</label>
-          <input class="form-control" type="date" name="paid_at" value="<%= today %>" required>
+          <input class="form-control" type="date" name="paid_at" value="<%= today %>" max="<%= today %>" required>
         </div>
       </div>
       <div>
-        <label class="form-label">Referencia (opcional)</label>
-        <input class="form-control" name="reference" maxlength="80" placeholder="N.º de transferencia">
+        <label class="form-label">Referencia <span class="text-secondary">(obligatoria en transferencias)</span></label>
+        <input class="form-control" name="reference" maxlength="80" autocomplete="off" placeholder="N.º de transferencia">
       </div>
       <div>
         <label class="form-label">Nota (opcional)</label>
@@ -43,7 +44,7 @@
       </div>
       <button class="btn btn-primary btn-lg" data-loading-text="Registrando…"><i class="bi bi-receipt"></i> Registrar y generar factura</button>
     </form>
-    <p class="notice"><i class="bi bi-info-circle"></i> La mensualidad se calcula por períodos de 30 días. Si paga antes de vencer, el nuevo período se suma al vencimiento vigente.</p>
+    <p class="notice"><i class="bi bi-info-circle"></i> Solo se permite un pago por cliente al día. La mensualidad se calcula por períodos de 30 días y se renueva a partir de 7 días antes del vencimiento.</p>
   </section>
 
   <section class="panel anim-up" style="--i:1">

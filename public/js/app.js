@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const money = n => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP', maximumFractionDigits: 0 }).format(n);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nativeSubmit = form => HTMLFormElement.prototype.submit.call(form);
+
   const root = document.documentElement;
   const desktop = window.matchMedia('(min-width: 992px)');
   const setCollapsed = value => {
@@ -14,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (desktop.matches) setCollapsed(!root.classList.contains('sb-collapsed'));
     else document.body.classList.toggle('sidebar-open');
   };
-  setTimeout(() => root.classList.add('sb-anim'), 60); 
+  setTimeout(() => root.classList.add('sb-anim'), 60); // activa las transiciones después de la primera pintura
   $('#sidebarToggle')?.addEventListener('click', toggleSidebar);
   $('#sbToggle')?.addEventListener('click', toggleSidebar);
   $('#sidebarBackdrop')?.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
@@ -44,6 +45,34 @@ document.addEventListener('DOMContentLoaded', () => {
     activeModal = null;
     setTimeout(() => { if (!el.classList.contains('is-open')) el.hidden = true; }, 220);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
+  };
+
+  const alertModal = document.createElement('div');
+  alertModal.className = 'jg-overlay';
+  alertModal.id = 'alertModal';
+  alertModal.hidden = true;
+  alertModal.setAttribute('role', 'alertdialog');
+  alertModal.setAttribute('aria-modal', 'true');
+  alertModal.setAttribute('aria-labelledby', 'alertTitle');
+  alertModal.innerHTML = '<div class="jg-dialog" tabindex="-1">' +
+    '<div class="jg-icon warn"><i class="bi bi-exclamation-triangle"></i></div>' +
+    '<h5 id="alertTitle"></h5><div class="jg-msg"></div>' +
+    '<div class="jg-actions"><button type="button" class="jg-btn jg-btn-primary" data-modal-close>Entendido</button></div></div>';
+  document.body.appendChild(alertModal);
+  const showAlert = (title, messages, returnFocusTo) => {
+    $('#alertTitle', alertModal).textContent = title;
+    const box = $('.jg-msg', alertModal);
+    box.textContent = '';
+    if (messages.length === 1) {
+      box.textContent = messages[0];
+    } else {
+      const ul = document.createElement('ul');
+      ul.className = 'jg-list';
+      messages.forEach(m => { const li = document.createElement('li'); li.textContent = m; ul.appendChild(li); });
+      box.appendChild(ul);
+    }
+    openModal(alertModal);
+    if (returnFocusTo) lastFocus = returnFocusTo;
   };
 
   $$('.jg-overlay').forEach(overlay => {
@@ -100,6 +129,58 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const letters = t => (t.match(/\p{L}/gu) || []).length;
+  const phoneDigits = raw => {
+    const text = String(raw || '').trim();
+    if (!text || !/^\+?[\d\s().-]+$/.test(text)) return null;
+    let d = text.replace(/\D/g, '');
+    if (d.startsWith('00')) d = d.slice(2);
+    if (d.length === 10) return /^(809|829|849)\d{7}$/.test(d) ? '1' + d : null;
+    return d.length >= 11 && d.length <= 15 && !d.startsWith('0') ? d : null;
+  };
+  const rules = {
+    name: v => v.length >= 2 && v.length <= 70 && letters(v) >= 2 && /^[\p{L}][\p{L}'’.\- ]*$/u.test(v)
+      ? null : 'escribe solo letras (sin números ni símbolos).',
+    address: v => v.length >= 5 && v.length <= 180 && letters(v) >= 3 && /^[\p{L}\p{N} .,#°º\/()'’-]+$/u.test(v) && !/www\.|https?/i.test(v)
+      ? null : 'escribe una dirección válida (barrio, calle o sector), sin enlaces ni símbolos.',
+    label: v => v.length >= 2 && v.length <= 80 && letters(v) >= 2 && /^[\p{L}\p{N} .,'’%&()\/+-]+$/u.test(v)
+      ? null : 'debe tener letras y no puede ser solo números o símbolos.',
+    phone: (v) => phoneDigits(v) ? null : 'ingresa un número de teléfono válido. Ejemplo: 809 555 1234.',
+    int: (v, el) => {
+      const min = Number(el.dataset.min || 0), max = Number(el.dataset.max || 1e9);
+      return /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max ? null : `ingresa un número entero entre ${min} y ${max}.`;
+    }
+  };
+  const checkField = el => {
+    const v = el.value.replace(/\s+/g, ' ').trim();
+    const label = el.dataset.label || 'Campo';
+    if (!v) return el.dataset.rule === 'phone' ? 'Teléfono: ingresa un número de teléfono válido. Ejemplo: 809 555 1234.' : `${label}: este campo es obligatorio.`;
+    const problem = rules[el.dataset.rule]?.(v, el);
+    return problem ? `${label}: ${problem}` : null;
+  };
+  const filters = { digits: /\D/g, name: /[^\p{L}'’.\- ]/gu };
+  $$('[data-only]').forEach(input => input.addEventListener('input', () => {
+    const clean = input.value.replace(filters[input.dataset.only], '');
+    if (clean !== input.value) input.value = clean;
+  }));
+  $$('[data-rule]').forEach(input => input.addEventListener('input', () => input.classList.remove('is-invalid')));
+  $$('form[data-validate]').forEach(form => form.addEventListener('submit', e => {
+    const errors = [];
+    let first = null;
+    $$('[data-rule]', form).forEach(input => {
+      const message = checkField(input);
+      input.classList.toggle('is-invalid', !!message);
+      if (message) { errors.push(message); first = first || input; }
+    });
+    if (!errors.length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation(); 
+    showAlert(errors.length === 1 && first.dataset.rule === 'phone' ? 'Teléfono no válido' : 'Revisa los datos', errors, first);
+  }));
+
+  const flash = $('[data-flash]');
+  if (flash) setTimeout(() => showAlert('No se pudo completar', [flash.dataset.flash]), 80);
+
   const busy = form => {
     const btn = $('button[type="submit"], button:not([type])', form);
     if (!btn || btn.dataset.loading) return;
@@ -108,7 +189,8 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' + (btn.dataset.loadingText || 'Procesando…');
     setTimeout(() => { btn.disabled = true; }, 0);
   };
-$$('form:not([data-confirm]):not([data-logout]):not([data-download])').forEach(form => form.addEventListener('submit', () => busy(form)));  window.addEventListener('pageshow', e => {
+  $$('form:not([data-confirm]):not([data-logout]):not([data-download])').forEach(form => form.addEventListener('submit', () => busy(form)));
+  window.addEventListener('pageshow', e => {
     if (!e.persisted) return;
     $$('button[data-loading]').forEach(b => { b.innerHTML = b.dataset.html; b.disabled = false; delete b.dataset.loading; });
   });
@@ -141,13 +223,6 @@ $$('form:not([data-confirm]):not([data-logout]):not([data-download])').forEach(f
     requestAnimationFrame(tick);
   });
 
-  // ---------- WhatsApp: el botón se activa cuando el teléfono es válido ----------
-  const phoneDigits = raw => {
-    let d = String(raw || '').replace(/\D/g, '');
-    if (d.startsWith('00')) d = d.slice(2);
-    if (d.length === 10) d = '1' + d;
-    return d.length >= 8 && d.length <= 15 ? d : null;
-  };
   $$('[data-wa-input]').forEach(input => {
     const link = $(input.dataset.waInput);
     if (!link) return;

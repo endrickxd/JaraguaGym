@@ -1,12 +1,15 @@
+
+const INVALID = 'Ingresa un número de teléfono válido. Ejemplo: 809 555 1234.';
+
 function normalizePhone(raw) {
-  let digits = String(raw || '').replace(/\D/g, '');
-  if (!digits) return { value: null };
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.length === 10) digits = '1' + digits;
-  if (digits.length < 8 || digits.length > 15) {
-    return { error: 'El teléfono no es válido. Ejemplo: 809-555-1234 o +1 809 555 1234.' };
-  }
-  return { value: digits };
+  const text = String(raw ?? '').trim();
+  if (!text) return { error: INVALID };
+  if (!/^\+?[\d\s().-]+$/.test(text)) return { error: INVALID }; 
+  let d = text.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 10) return /^(809|829|849)\d{7}$/.test(d) ? { value: '1' + d } : { error: INVALID };
+  if (d.length >= 11 && d.length <= 15 && !d.startsWith('0')) return { value: d };
+  return { error: INVALID };
 }
 
 function formatPhone(digits) {

@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<%- include('partials/flash') %>
 
 <section class="panel narrow-panel anim-up">
   <div class="panel-head">
@@ -8,23 +9,23 @@
     </div>
     <a href="/productos"><i class="bi bi-arrow-left"></i> Volver a productos</a>
   </div>
-  <form class="row g-3" action="/productos/<%= product.id %>/actualizar" method="post">
+  <form class="row g-3" action="/productos/<%= product.id %>/actualizar" method="post" novalidate data-validate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="col-md-7">
       <label class="form-label" for="name">Nombre</label>
-      <input class="form-control" id="name" name="name" value="<%= product.name %>" required maxlength="80">
+      <input class="form-control" id="name" name="name" value="<%= product.name %>" required maxlength="80" autocomplete="off" data-rule="label" data-label="Nombre">
     </div>
     <div class="col-md-5">
       <label class="form-label" for="category">Categoría</label>
-      <input class="form-control" id="category" name="category" value="<%= product.category %>" required maxlength="50">
+      <input class="form-control" id="category" name="category" value="<%= product.category %>" required maxlength="50" autocomplete="off" data-rule="name" data-label="Categoría" data-only="name">
     </div>
     <div class="col-md-6">
       <label class="form-label" for="price">Precio (RD$)</label>
-      <input class="form-control" type="number" id="price" name="price" value="<%= product.price %>" min="0" step="1" required>
+      <input class="form-control" type="number" id="price" name="price" value="<%= product.price %>" min="1" max="100000" step="1" required data-rule="int" data-min="1" data-max="100000" data-label="Precio">
     </div>
     <div class="col-md-6">
       <label class="form-label" for="stock">Stock disponible</label>
-      <input class="form-control" type="number" id="stock" name="stock" value="<%= product.stock %>" min="0" step="1" required>
+      <input class="form-control" type="number" id="stock" name="stock" value="<%= product.stock %>" min="0" max="100000" step="1" required data-rule="int" data-min="0" data-max="100000" data-label="Stock">
       <div class="form-hint">Úsalo para corregir el inventario. Cada cambio queda registrado en la bitácora.</div>
     </div>
     <div class="col-12 text-end">

@@ -18,7 +18,7 @@ exports.authenticate = (req, res) => {
   const username = String(req.body.username || '').trim().slice(0, 80);
   const password = String(req.body.password || '').slice(0, 200);
 
-  const lock = guard.check(ip, username);
+  const lock = guard.check('login', username, ip);
   if (lock.locked) {
     return res.status(429).render('login', view({
       error: `Demasiados intentos fallidos. Intenta de nuevo en ${lock.minutes} minuto${lock.minutes === 1 ? '' : 's'}.`
@@ -29,7 +29,7 @@ exports.authenticate = (req, res) => {
   const valid = bcrypt.compareSync(password, user ? user.password_hash : DUMMY_HASH) && !!user;
 
   if (!valid) {
-    const f = guard.fail(ip, username);
+    const f = guard.fail('login', username, ip);
     audit.log(user ? user.id : null, 'LOGIN_FAILED', 'users', user ? user.id : null, { username, ip });
     const error = f.locked
       ? `Demasiados intentos fallidos. Acceso bloqueado por ${f.minutes} minutos.`
@@ -37,7 +37,7 @@ exports.authenticate = (req, res) => {
     return res.status(f.locked ? 429 : 401).render('login', view({ error }));
   }
 
-  guard.reset(ip, username);
+  guard.reset('login', username);
   req.session.regenerate(err => {
     if (err) return res.status(500).send('No se pudo iniciar sesión.');
     req.session.user = { id: user.id, username: user.username, fullName: user.full_name, role: user.role };

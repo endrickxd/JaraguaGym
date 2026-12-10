@@ -5,8 +5,8 @@ const guard = require('../services/loginGuard');
 const { today, addDays, daysBetween } = require('../utils/dates');
 
 const PRICES = { monthly: 800, daily: 75 };
-// Días hacia atrás que un operador puede usar como fecha de pago. El administrador no tiene límite.
 const BACKDATE_DAYS = Number(process.env.PAYMENT_BACKDATE_DAYS) || 3;
+const RENEW_WINDOW_DAYS = Number(process.env.PAYMENT_RENEW_WINDOW_DAYS) || 7;
 const isValidDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && addDays(s, 0) === s;
 
 const loadPayment = id => db.prepare(
@@ -18,8 +18,9 @@ const loadPayment = id => db.prepare(
     WHERE p.id = ?`
 ).get(id);
 
-exports.index = (req, res) => res.render('payments', {
+const renderIndex = (res, status = 200, error = null) => res.status(status).render('payments', {
   title: 'Registrar pago',
+  error,
   today: today(),
   customers: db.prepare('SELECT * FROM customers WHERE active=1 ORDER BY first_name').all(),
   recent: db.prepare(
@@ -27,38 +28,54 @@ exports.index = (req, res) => res.render('payments', {
   ).all()
 });
 
+exports.index = (req, res) => renderIndex(res);
+
 exports.create = (req, res) => {
   const user = req.session.user;
+  const fail = (status, error) => renderIndex(res, status, error);
+  const num = id => String(id).padStart(6, '0');
+
   const customerId = Number(req.body.customer_id);
   const customer = db.prepare('SELECT * FROM customers WHERE id=? AND active=1').get(customerId);
-  if (!customer) return res.status(400).send('Selecciona un cliente válido.');
+  if (!customer) return fail(400, 'Selecciona un cliente válido.');
 
   const method = req.body.method;
-  if (!['cash', 'transfer'].includes(method)) return res.status(400).send('Método de pago inválido.');
+  if (!['cash', 'transfer'].includes(method)) return fail(400, 'Método de pago inválido.');
 
   const type = customer.payment_type;
   const amount = PRICES[type];
 
   const paid = String(req.body.paid_at || '').trim() || today();
-  if (!isValidDate(paid)) return res.status(400).send('La fecha de pago no es válida.');
-  if (paid > today()) return res.status(400).send('No se permiten pagos con fecha futura.');
+  if (!isValidDate(paid)) return fail(400, 'La fecha de pago no es válida.');
+  if (paid > today()) return fail(400, 'No se permiten pagos con fecha futura.');
   if (user.role !== 'admin' && daysBetween(paid, today()) > BACKDATE_DAYS) {
-    return res.status(403).send(`Solo un administrador puede registrar pagos con más de ${BACKDATE_DAYS} días de antigüedad.`);
+    return fail(403, `Solo un administrador puede registrar pagos con más de ${BACKDATE_DAYS} días de antigüedad.`);
   }
-  if (db.prepare('SELECT id FROM daily_closings WHERE closing_date=?').get(paid)) return res.status(409).send('Ese día ya está cerrado.');
+  if (db.prepare('SELECT id FROM daily_closings WHERE closing_date=?').get(paid)) return fail(409, 'Ese día ya está cerrado.');
 
-  // Protección contra doble envío: el mismo cobro repetido en menos de un minuto no se registra otra vez.
-  const duplicate = db.prepare(
-    "SELECT id FROM payments WHERE customer_id=? AND paid_at=? AND created_by=? AND voided_at IS NULL AND created_at >= datetime('now','-60 seconds') ORDER BY id DESC LIMIT 1"
-  ).get(customerId, paid, user.id);
-  if (duplicate) return res.redirect(`/pagos/${duplicate.id}/factura`);
+  const sameDay = db.prepare('SELECT id FROM payments WHERE customer_id=? AND paid_at=? AND voided_at IS NULL ORDER BY id DESC LIMIT 1').get(customerId, paid);
+  if (sameDay) {
+    return fail(409, `${customer.first_name} ${customer.last_name} ya tiene un pago registrado el ${paid} (factura N.º ${num(sameDay.id)}). No se permite más de un pago por cliente el mismo día. Si fue un error, un administrador puede anularlo.`);
+  }
 
-  const reference = String(req.body.reference || '').trim().slice(0, 80) || null;
+  const reference = String(req.body.reference || '').trim().replace(/\s+/g, ' ').slice(0, 80) || null;
+  if (method === 'transfer' && (!reference || reference.length < 4)) {
+    return fail(400, 'Las transferencias necesitan el número de referencia (mínimo 4 caracteres).');
+  }
+  if (reference) {
+    const usedRef = db.prepare('SELECT id FROM payments WHERE voided_at IS NULL AND LOWER(reference)=LOWER(?) LIMIT 1').get(reference);
+    if (usedRef) return fail(409, `La referencia "${reference}" ya fue usada en la factura N.º ${num(usedRef.id)}.`);
+  }
   const notes = String(req.body.notes || '').trim().slice(0, 180) || null;
 
   let expires = null;
   if (type === 'monthly') {
-    // Los pagos anulados no cuentan para calcular el vencimiento.
+    const current = db.prepare(
+      "SELECT MAX(expires_at) AS expires_at FROM payments WHERE customer_id=? AND payment_type='monthly' AND voided_at IS NULL"
+    ).get(customerId);
+    if (user.role !== 'admin' && current?.expires_at && daysBetween(paid, current.expires_at) > RENEW_WINDOW_DAYS) {
+      return fail(409, `La mensualidad de ${customer.first_name} sigue vigente hasta el ${current.expires_at}. Solo se puede renovar cuando falten ${RENEW_WINDOW_DAYS} días o menos para el vencimiento.`);
+    }
     const previous = db.prepare(
       "SELECT expires_at FROM payments WHERE customer_id=? AND payment_type='monthly' AND voided_at IS NULL AND expires_at>=? ORDER BY expires_at DESC LIMIT 1"
     ).get(customerId, paid);
@@ -83,8 +100,6 @@ exports.receipt = (req, res) => {
 
   res.render('receipt', { title: 'Factura', p, copyNumber: previousViews });
 };
-
-/*Ahora si viene lo chido anulación de pagos, solo los admin pueden hacer esto */
 
 exports.voidForm = (req, res) => {
   const p = loadPayment(Number(req.params.id));
@@ -115,11 +130,9 @@ exports.voidPayment = (req, res) => {
     return fail(400, 'La contraseña no es correcta.');
   }
 
-  // Un día cerrado ya fue cuadrado: no se puede alterar.
   if (db.prepare('SELECT id FROM daily_closings WHERE closing_date=?').get(p.paid_at)) {
     return fail(409, 'No se puede anular: la caja de ese día ya está cerrada.');
   }
-  // Las mensualidades se encadenan (cada una suma 30 días al vencimiento anterior): solo se anula la última.
   if (p.payment_type === 'monthly') {
     const later = db.prepare("SELECT id FROM payments WHERE customer_id=? AND payment_type='monthly' AND voided_at IS NULL AND id>?").get(p.customer_id, id);
     if (later) return fail(409, 'Solo se puede anular la última mensualidad del cliente. Anula primero los pagos más recientes.');

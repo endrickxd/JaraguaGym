@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<%- include('partials/flash') %>
 
 <section class="panel anim-up">
   <div class="panel-head">
@@ -7,15 +8,15 @@
       <div><h3>Registrar cliente</h3><p>Completa los datos para crear su ficha</p></div>
     </div>
   </div>
-  <form class="row g-3" action="/clientes" method="post">
+  <form class="row g-3" action="/clientes" method="post" novalidate data-validate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="col-md-4">
       <label class="form-label" for="first_name">Nombre</label>
-      <input class="form-control" id="first_name" name="first_name" required maxlength="70">
+      <input class="form-control" id="first_name" name="first_name" required maxlength="70" autocomplete="off" data-rule="name" data-label="Nombre" data-only="name">
     </div>
     <div class="col-md-4">
       <label class="form-label" for="last_name">Apellido</label>
-      <input class="form-control" id="last_name" name="last_name" required maxlength="70">
+      <input class="form-control" id="last_name" name="last_name" required maxlength="70" autocomplete="off" data-rule="name" data-label="Apellido" data-only="name">
     </div>
     <div class="col-md-4">
       <label class="form-label" for="payment_type">Tipo de pago</label>
@@ -28,19 +29,19 @@
       <label class="form-label" for="phone">Teléfono (WhatsApp)</label>
       <div class="input-group">
         <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-        <input class="form-control" id="phone" name="phone" type="tel" inputmode="tel" maxlength="25" autocomplete="off" placeholder="809-555-1234"
-               data-wa-input="#waOpen" data-wa-name="#first_name">
+        <input class="form-control" id="phone" name="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="8095551234" required
+               data-rule="phone" data-label="Teléfono" data-only="digits" data-wa-input="#waOpen" data-wa-name="#first_name">
         <a class="btn-wa disabled" id="waOpen" target="_blank" rel="noopener noreferrer" aria-disabled="true" title="Abrir chat de WhatsApp">
           <i class="bi bi-whatsapp"></i> WhatsApp
         </a>
       </div>
-      <div class="form-hint">Opcional. Con 10 dígitos se asume número dominicano (+1). Para otro país, incluye el código.</div>
+      <div class="form-hint">Solo números. 10 dígitos = número dominicano (809, 829 o 849). Para otro país, incluye el código.</div>
     </div>
     <div class="col-lg-6">
       <label class="form-label" for="address">Dirección</label>
       <div class="input-group">
         <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
-        <input class="form-control" id="address" name="address" required maxlength="180">
+        <input class="form-control" id="address" name="address" required maxlength="180" autocomplete="off" placeholder="Sector, calle y número" data-rule="address" data-label="Dirección">
       </div>
     </div>
     <div class="col-12 text-end">
@@ -84,15 +85,15 @@
                   </div>
                 </td>
                 <td class="text-secondary"><%= c.address %></td>
-               <td class="text-end text-nowrap">
-  <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/editar" data-bs-toggle="tooltip" title="Editar"><i class="bi bi-pencil-square"></i></a>
-  <% if (currentUser.role === 'admin') { %>
-    <form class="d-inline" method="post" action="/clientes/<%= c.id %>/archivar" data-confirm="¿Archivar este cliente? El historial de pagos se conservará.">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <button class="btn btn-sm btn-soft-danger" data-bs-toggle="tooltip" title="Archivar"><i class="bi bi-archive"></i></button>
-    </form>
-  <% } %>
-</td>
+                <td class="text-end text-nowrap">
+                  <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/editar" data-bs-toggle="tooltip" title="Editar"><i class="bi bi-pencil-square"></i></a>
+                  <% if (currentUser.role === 'admin') { %>
+                    <form class="d-inline" method="post" action="/clientes/<%= c.id %>/archivar" data-confirm="¿Archivar este cliente? El historial de pagos se conservará.">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <button class="btn btn-sm btn-soft-danger" data-bs-toggle="tooltip" title="Archivar"><i class="bi bi-archive"></i></button>
+                    </form>
+                  <% } %>
+                </td>
               </tr>
             <% }) %>
           </tbody>
@@ -102,6 +103,7 @@
     </section>
   <% }) %>
 </div>
-<div class="notice"><i class="bi bi-info-circle"></i> Todo el personal puede corregir los datos de un cliente. Archivarlo está reservado al administrador y conserva los pagos históricos.</div>
+
+<div class="notice"><i class="bi bi-info-circle"></i> Cualquier usuario puede editar clientes; solo el administrador puede archivarlos. El archivo conserva los pagos históricos.</div>
 
 <%- include('partials/footer') %>

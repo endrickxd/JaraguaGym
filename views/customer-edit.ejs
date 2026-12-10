@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<%- include('partials/flash') %>
 
 <section class="panel narrow-panel anim-up">
   <div class="panel-head">
@@ -8,33 +9,33 @@
     </div>
     <a href="/clientes"><i class="bi bi-arrow-left"></i> Volver a clientes</a>
   </div>
-  <form class="row g-3" action="/clientes/<%= customer.id %>/actualizar" method="post">
+  <form class="row g-3" action="/clientes/<%= customer.id %>/actualizar" method="post" novalidate data-validate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="col-md-6">
       <label class="form-label" for="first_name">Nombre</label>
-      <input class="form-control" id="first_name" name="first_name" value="<%= customer.first_name %>" required maxlength="70">
+      <input class="form-control" id="first_name" name="first_name" value="<%= customer.first_name %>" required maxlength="70" autocomplete="off" data-rule="name" data-label="Nombre" data-only="name">
     </div>
     <div class="col-md-6">
       <label class="form-label" for="last_name">Apellido</label>
-      <input class="form-control" id="last_name" name="last_name" value="<%= customer.last_name %>" required maxlength="70">
+      <input class="form-control" id="last_name" name="last_name" value="<%= customer.last_name %>" required maxlength="70" autocomplete="off" data-rule="name" data-label="Apellido" data-only="name">
     </div>
     <div class="col-12">
       <label class="form-label" for="phone">Teléfono (WhatsApp)</label>
       <div class="input-group">
         <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-        <input class="form-control" id="phone" name="phone" type="tel" inputmode="tel" maxlength="25" autocomplete="off" placeholder="809-555-1234"
-               value="<%= customer.phone ? formatPhone(customer.phone) : '' %>" data-wa-input="#waOpen" data-wa-name="#first_name">
+        <input class="form-control" id="phone" name="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="8095551234" required
+               value="<%= customer.phone || '' %>" data-rule="phone" data-label="Teléfono" data-only="digits" data-wa-input="#waOpen" data-wa-name="#first_name">
         <a class="btn-wa disabled" id="waOpen" target="_blank" rel="noopener noreferrer" aria-disabled="true" title="Abrir chat de WhatsApp">
           <i class="bi bi-whatsapp"></i> WhatsApp
         </a>
       </div>
-      <div class="form-hint">Opcional. Déjalo vacío para quitar el teléfono.</div>
+      <div class="form-hint">Solo números. 10 dígitos = número dominicano (809, 829 o 849). Para otro país, incluye el código.</div>
     </div>
     <div class="col-12">
       <label class="form-label" for="address">Dirección</label>
       <div class="input-group">
         <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
-        <input class="form-control" id="address" name="address" value="<%= customer.address %>" required maxlength="180">
+        <input class="form-control" id="address" name="address" value="<%= customer.address %>" required maxlength="180" autocomplete="off" data-rule="address" data-label="Dirección">
       </div>
     </div>
     <div class="col-md-8">
