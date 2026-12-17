@@ -1,0 +1,112 @@
+<%- include('partials/header') %>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-wallet2"></i></span>
+      <div><h3>Cuenta de <%= customer.first_name %> <%= customer.last_name %></h3><p><%= customer.payment_type === 'monthly' ? 'Mensualidad' : 'Pase diario' %> · saldo a favor del cliente</p></div>
+    </div>
+    <a class="btn btn-soft" href="/clientes"><i class="bi bi-arrow-left"></i> Clientes</a>
+  </div>
+  <div class="stat-row">
+    <div class="stat-box <%= balance < 0 ? 'is-neg' : 'is-pos' %>"><span>Saldo actual</span><strong><%= money(balance) %></strong></div>
+    <div class="stat-box"><span>Total abonado</span><strong><%= money(totals.deposited) %></strong></div>
+    <div class="stat-box"><span>Total descontado</span><strong><%= money(totals.spent) %></strong></div>
+  </div>
+</section>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
+  <section class="panel anim-up" style="--i:1">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon"><i class="bi bi-plus-circle"></i></span>
+        <div><h3>Registrar abono</h3><p>Dinero que el cliente deja a su favor (por ejemplo, un año adelantado)</p></div>
+      </div>
+    </div>
+    <form class="row g-3" action="/clientes/<%= customer.id %>/abono" method="post" novalidate data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-sm-6">
+        <label class="form-label" for="dep_amount">Monto (RD$)</label>
+        <input class="form-control" type="number" id="dep_amount" name="amount" min="1" max="1000000" step="1" required data-rule="int" data-min="1" data-max="1000000" data-label="Monto">
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" for="dep_method">Método</label>
+        <select class="form-select" id="dep_method" name="method">
+          <option value="cash">Efectivo</option>
+          <option value="transfer">Transferencia</option>
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="dep_concept">Concepto <span class="text-secondary">(opcional)</span></label>
+        <input class="form-control" id="dep_concept" name="concept" maxlength="120" autocomplete="off" placeholder="Anualidad adelantada">
+      </div>
+      <div class="col-12 d-grid">
+        <button class="btn btn-primary" data-loading-text="Guardando…"><i class="bi bi-check2"></i> Registrar abono</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel anim-up" style="--i:2">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon red"><i class="bi bi-dash-circle"></i></span>
+        <div><h3>Descontar del saldo</h3><p>Algo que el cliente dañó o consumió</p></div>
+      </div>
+    </div>
+    <form class="row g-3" action="/clientes/<%= customer.id %>/cargo" method="post" novalidate data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-sm-5">
+        <label class="form-label" for="chg_amount">Monto (RD$)</label>
+        <input class="form-control" type="number" id="chg_amount" name="amount" min="1" max="1000000" step="1" required data-rule="int" data-min="1" data-max="1000000" data-label="Monto">
+      </div>
+      <div class="col-sm-7">
+        <label class="form-label" for="chg_concept">Motivo</label>
+        <input class="form-control" id="chg_concept" name="concept" required maxlength="120" autocomplete="off" placeholder="Botella de agua dañada" data-rule="label" data-label="Motivo">
+      </div>
+      <div class="col-12 d-grid">
+        <button class="btn btn-danger" data-loading-text="Guardando…"><i class="bi bi-dash-circle"></i> Descontar del saldo</button>
+      </div>
+    </form>
+    <p class="notice"><i class="bi bi-info-circle"></i> Los movimientos no se editan ni se borran: si hubo un error, registra el movimiento contrario con una explicación.</p>
+  </section>
+</div>
+
+<section class="panel anim-up" style="--i:3">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon blue"><i class="bi bi-journal-text"></i></span>
+      <div><h3>Movimientos</h3><p>Mostrando <%= entries.length %> (máximo <%= limite %>)</p></div>
+    </div>
+    <form class="d-flex gap-2" method="get" action="/clientes/<%= customer.id %>/cuenta">
+      <select class="form-select form-select-sm" name="tipo" aria-label="Tipo de movimiento">
+        <option value="todos" <%= tipo === 'todos' ? 'selected' : '' %>>Todos</option>
+        <option value="abonos" <%= tipo === 'abonos' ? 'selected' : '' %>>Abonos</option>
+        <option value="cargos" <%= tipo === 'cargos' ? 'selected' : '' %>>Cargos</option>
+      </select>
+      <select class="form-select form-select-sm" name="limite" aria-label="Cantidad">
+        <option value="20" <%= limite === 20 ? 'selected' : '' %>>20</option>
+        <option value="50" <%= limite === 50 ? 'selected' : '' %>>50</option>
+      </select>
+      <button class="btn btn-sm btn-soft"><i class="bi bi-funnel"></i></button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table tbl align-middle mb-0">
+      <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Registró</th><th class="text-end">Monto</th></tr></thead>
+      <tbody>
+        <% entries.forEach(e => { %>
+          <tr>
+            <td class="text-secondary"><%= e.entry_date %></td>
+            <td><%= e.concept %></td>
+            <td class="text-secondary"><%= e.method === 'cash' ? 'Efectivo' : (e.method === 'transfer' ? 'Transferencia' : (e.kind === 'credit' ? 'Ajuste' : 'Saldo')) %></td>
+            <td class="text-secondary"><%= e.user_name || '' %></td>
+            <td class="text-end"><b class="<%= e.kind === 'credit' ? 'amt-pos' : 'amt-neg' %>"><%= e.kind === 'credit' ? '+' : '−' %><%= money(e.amount) %></b></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (!entries.length) { %><p class="empty"><i class="bi bi-inbox"></i> Este cliente no tiene movimientos.</p><% } %>
+</section>
+
+<%- include('partials/footer') %>

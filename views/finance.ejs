@@ -1,108 +1,115 @@
 <%- include('partials/header') %>
 
 <section class="panel anim-up">
-  <form class="d-flex flex-wrap align-items-end gap-2 mb-4" method="get" action="/caja">
-    <div>
-      <label class="form-label">Consultar fecha</label>
-      <input class="form-control" type="date" name="date" value="<%= date %>">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-cash-coin"></i></span>
+      <div><h3>Caja del día</h3><p><%= closing ? 'Día cerrado' : 'Día abierto' %> · <%= date %></p></div>
     </div>
-    <button class="btn btn-soft"><i class="bi bi-search"></i> Consultar</button>
-  </form>
-
-  <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 xl:tw-grid-cols-4 tw-gap-4">
-    <article class="stat-card flat">
-      <div class="stat-icon"><i class="bi bi-person-check"></i></div>
-      <div><span class="stat-label">Pagos de clientes</span><strong class="stat-value"><%= money(summary.payments) %></strong></div>
-    </article>
-    <article class="stat-card flat">
-      <div class="stat-icon blue"><i class="bi bi-cup-straw"></i></div>
-      <div><span class="stat-label">Ventas de productos</span><strong class="stat-value"><%= money(summary.sales) %></strong></div>
-    </article>
-    <article class="stat-card flat">
-      <div class="stat-icon red"><i class="bi bi-wallet2"></i></div>
-      <div><span class="stat-label">Gastos</span><strong class="stat-value"><%= money(summary.expenses) %></strong></div>
-    </article>
-    <article class="stat-card dark">
-      <div class="stat-icon lime"><i class="bi bi-calculator"></i></div>
-      <div><span class="stat-label">Balance neto</span><strong class="stat-value"><%= money(summary.payments + summary.sales - summary.expenses) %></strong></div>
-    </article>
+    <form class="d-flex gap-2" method="get" action="/caja">
+      <input class="form-control form-control-sm" type="date" name="date" value="<%= date %>" max="<%= new Date().toISOString().slice(0, 10) %>" aria-label="Fecha">
+      <button class="btn btn-sm btn-soft"><i class="bi bi-search"></i> Ver</button>
+      <a class="btn btn-sm btn-primary" href="/caja/reporte?date=<%= date %>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Reporte 80 mm</a>
+    </form>
   </div>
-
-  <div class="cash-row">
-    <div><i class="bi bi-cash"></i><span>Efectivo recibido</span><b><%= money(summary.cash) %></b></div>
-    <div><i class="bi bi-bank"></i><span>Transferencias recibidas</span><b><%= money(summary.transfer) %></b></div>
+  <div class="stat-row">
+    <div class="stat-box"><span>Mensualidades y pases</span><strong><%= money(summary.payments) %></strong></div>
+    <div class="stat-box"><span>Abonos de clientes</span><strong><%= money(summary.deposits) %></strong></div>
+    <div class="stat-box"><span>Ventas de productos</span><strong><%= money(summary.sales) %></strong></div>
+    <div class="stat-box"><span>Gastos</span><strong><%= money(summary.expenses) %></strong></div>
+    <div class="stat-box is-pos"><span>Resultado del día</span><strong><%= money(summary.net) %></strong></div>
   </div>
 </section>
 
 <div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
-  <section class="panel anim-up">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="panel-icon red"><i class="bi bi-wallet2"></i></span>
-        <div><h3>Registrar gasto</h3><p>Se descuenta en el cierre diario</p></div>
-      </div>
-    </div>
-    <form class="d-grid gap-3" action="/caja/gastos" method="post">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <div><label class="form-label">Descripción</label><input class="form-control" name="description" required maxlength="120" placeholder="Compra de limpieza"></div>
-      <div><label class="form-label">Monto (RD$)</label><input class="form-control" type="number" name="amount" min="1" step="1" required></div>
-      <div class="row g-3">
-        <div class="col-sm-6"><label class="form-label">Método</label><select class="form-select" name="method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option></select></div>
-        <div class="col-sm-6"><label class="form-label">Fecha</label><input class="form-control" type="date" name="spent_at" value="<%= date %>" required></div>
-      </div>
-      <button class="btn btn-primary" data-loading-text="Guardando…" <%= closing ? 'disabled' : '' %>><i class="bi bi-check2"></i> Guardar gasto</button>
-    </form>
-  </section>
-
   <section class="panel anim-up" style="--i:1">
     <div class="panel-head">
       <div class="panel-title">
-        <span class="panel-icon amber"><i class="bi bi-lock"></i></span>
-        <div><h3>Cierre diario</h3><p>El cierre bloquea nuevos movimientos para esa fecha</p></div>
+        <span class="panel-icon amber"><i class="bi bi-calculator"></i></span>
+        <div><h3>Arqueo y cierre de caja</h3><p>Cuenta el efectivo y compáralo con lo esperado</p></div>
       </div>
     </div>
+    <dl class="cash-lines">
+      <div><dt>Efectivo recibido</dt><dd><%= money(summary.cash) %></dd></div>
+      <div><dt>Gastos en efectivo</dt><dd>−<%= money(summary.cashExpenses) %></dd></div>
+      <div class="is-total"><dt>Efectivo esperado en caja</dt><dd><%= money(summary.cashExpected) %></dd></div>
+      <div><dt>Transferencias recibidas</dt><dd><%= money(summary.transfer) %></dd></div>
+      <div><dt>Gastos por transferencia</dt><dd>−<%= money(summary.transferExpenses) %></dd></div>
+      <div class="is-total"><dt>Transferencias netas</dt><dd><%= money(summary.transferNet) %></dd></div>
+    </dl>
+
     <% if (closing) { %>
-      <div class="alert alert-success d-flex align-items-center gap-2 py-2"><i class="bi bi-check-circle-fill"></i> Día cerrado el <%= closing.closed_at %></div>
-      <div class="closing-result">
-        <p><span>Efectivo esperado</span><b><%= money(closing.cash_expected) %></b></p>
-        <p><span>Transferencias netas</span><b><%= money(closing.transfer_total) %></b></p>
-        <p><span>Gastos totales</span><b><%= money(closing.expenses) %></b></p>
+      <div class="closed-box">
+        <b><i class="bi bi-lock-fill"></i> Caja cerrada por <%= closing.closer || 'usuario no disponible' %></b>
+        <dl class="cash-lines">
+          <div><dt>Efectivo contado</dt><dd><%= money(closing.cash_counted) %></dd></div>
+          <div><dt>Diferencia</dt><dd class="<%= closing.cash_difference === 0 ? 'amt-pos' : 'amt-neg' %>"><%= closing.cash_difference > 0 ? '+' : '' %><%= money(closing.cash_difference) %></dd></div>
+          <% if (closing.closing_notes) { %><div><dt>Nota</dt><dd><%= closing.closing_notes %></dd></div><% } %>
+        </dl>
+        <a class="btn btn-primary w-100" href="/caja/reporte?date=<%= date %>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir reporte de cierre (80 mm)</a>
       </div>
-    <% } else if (currentUser.role === 'admin') { %>
-      <form action="/caja/cierre" method="post" data-confirm="¿Confirmas el cierre? No podrás registrar movimientos nuevos para esta fecha.">
+    <% } else { %>
+      <form class="d-grid gap-3 mt-3" action="/caja/cierre" method="post" novalidate data-validate>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="closing_date" value="<%= date %>">
-        <p class="text-secondary">Confirma cuando hayas registrado todos los movimientos del día.</p>
-        <button class="btn btn-primary w-100"><i class="bi bi-lock-fill"></i> Cerrar día y guardar cuadre</button>
+        <div>
+          <label class="form-label" for="cash_counted">Efectivo contado en caja (RD$)</label>
+          <input class="form-control form-control-lg" type="number" id="cash_counted" name="cash_counted" min="0" max="100000000" step="1" required inputmode="numeric"
+                 data-rule="int" data-min="0" data-max="100000000" data-label="Efectivo contado"
+                 data-diff-expected="<%= summary.cashExpected %>" data-diff-out="#diffBox" data-diff-note="#closing_notes">
+        </div>
+        <div class="diff-box" id="diffBox">Ingresa el efectivo contado</div>
+        <div>
+          <label class="form-label" for="closing_notes">Nota <span class="text-secondary">(obligatoria si hay diferencia)</span></label>
+          <input class="form-control" id="closing_notes" name="notes" maxlength="200" autocomplete="off" placeholder="Explica el sobrante o faltante">
+        </div>
+        <p class="notice mb-0"><i class="bi bi-info-circle"></i> Al cerrar, el día queda bloqueado y no admite más cobros, ventas ni gastos.</p>
+        <button class="btn btn-primary btn-lg" data-loading-text="Cerrando…"><i class="bi bi-lock"></i> Cerrar caja e imprimir</button>
       </form>
-    <% } else { %>
-      <p class="empty"><i class="bi bi-shield-lock"></i> Solo el administrador puede cerrar la caja.</p>
     <% } %>
   </section>
-</div>
 
-<section class="panel anim-up">
-  <div class="panel-head">
-    <div class="panel-title">
-      <span class="panel-icon"><i class="bi bi-list-check"></i></span>
-      <div><h3>Gastos del día</h3><p><%= date %></p></div>
+  <section class="panel anim-up" style="--i:2">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon red"><i class="bi bi-bag-dash"></i></span>
+        <div><h3>Gastos del día</h3><p>Salidas de dinero de la caja</p></div>
+      </div>
     </div>
-  </div>
-  <div class="table-responsive">
-    <table class="table tbl table-hover align-middle mb-0">
-      <thead><tr><th>Descripción</th><th>Método</th><th class="text-end">Monto</th></tr></thead>
-      <tbody>
-        <% expenses.forEach(e => { %>
-          <tr>
-            <td><%= e.description %></td>
-            <td><span class="badge rounded-pill badge-soft-<%= e.method === 'cash' ? 'success' : 'info' %>"><i class="bi bi-<%= e.method === 'cash' ? 'cash' : 'bank' %>"></i> <%= e.method === 'cash' ? 'Efectivo' : 'Transferencia' %></span></td>
-            <td class="text-end"><b><%= money(e.amount) %></b></td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </div>
-  <% if (!expenses.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay gastos registrados en esta fecha.</p><% } %>
-</section>
+    <% if (!closing) { %>
+    <form class="row g-3" action="/caja/gastos" method="post" novalidate data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="spent_at" value="<%= date %>">
+      <div class="col-12">
+        <label class="form-label" for="description">Descripción</label>
+        <input class="form-control" id="description" name="description" required maxlength="120" autocomplete="off" placeholder="Compra de artículos de limpieza" data-rule="label" data-label="Descripción">
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" for="amount">Monto (RD$)</label>
+        <input class="form-control" type="number" id="amount" name="amount" min="1" max="10000000" step="1" required data-rule="int" data-min="1" data-max="10000000" data-label="Monto">
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" for="method">Método</label>
+        <select class="form-select" id="method" name="method">
+          <option value="cash">Efectivo</option>
+          <option value="transfer">Transferencia</option>
+        </select>
+      </div>
+      <div class="col-12 d-grid"><button class="btn btn-primary" data-loading-text="Guardando…"><i class="bi bi-plus-circle"></i> Registrar gasto</button></div>
+    </form>
+    <% } %>
+    <div class="table-responsive mt-3">
+      <table class="table tbl align-middle mb-0">
+        <thead><tr><th>Descripción</th><th>Método</th><th class="text-end">Monto</th></tr></thead>
+        <tbody>
+          <% expenses.forEach(e => { %>
+            <tr><td><%= e.description %></td><td class="text-secondary"><%= e.method === 'cash' ? 'Efectivo' : 'Transferencia' %></td><td class="text-end"><b><%= money(e.amount) %></b></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (!expenses.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay gastos registrados este día.</p><% } %>
+  </section>
+</div>
 
 <%- include('partials/footer') %>

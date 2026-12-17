@@ -9,13 +9,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const desktop = window.matchMedia('(min-width: 992px)');
   const setCollapsed = value => {
     root.classList.toggle('sb-collapsed', value);
-    try { localStorage.setItem('jg-sb', value ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+    try { localStorage.setItem('jg-sb', value ? '1' : '0'); } catch (e) {}
   };
   const toggleSidebar = () => {
     if (desktop.matches) setCollapsed(!root.classList.contains('sb-collapsed'));
     else document.body.classList.toggle('sidebar-open');
   };
-  setTimeout(() => root.classList.add('sb-anim'), 60); // activa las transiciones después de la primera pintura
+  setTimeout(() => root.classList.add('sb-anim'), 60);
   $('#sidebarToggle')?.addEventListener('click', toggleSidebar);
   $('#sbToggle')?.addEventListener('click', toggleSidebar);
   $('#sidebarBackdrop')?.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
@@ -55,11 +55,20 @@ document.addEventListener('DOMContentLoaded', () => {
   alertModal.setAttribute('aria-modal', 'true');
   alertModal.setAttribute('aria-labelledby', 'alertTitle');
   alertModal.innerHTML = '<div class="jg-dialog" tabindex="-1">' +
-    '<div class="jg-icon warn"><i class="bi bi-exclamation-triangle"></i></div>' +
+    '<div class="jg-icon warn" id="alertIcon"><i class="bi bi-exclamation-triangle"></i></div>' +
     '<h5 id="alertTitle"></h5><div class="jg-msg"></div>' +
     '<div class="jg-actions"><button type="button" class="jg-btn jg-btn-primary" data-modal-close>Entendido</button></div></div>';
   document.body.appendChild(alertModal);
-  const showAlert = (title, messages, returnFocusTo) => {
+  const kinds = {
+    error: { cls: 'danger', icon: 'bi-x-octagon' },
+    warn: { cls: 'warn', icon: 'bi-exclamation-triangle' },
+    success: { cls: 'ok', icon: 'bi-check2-circle' }
+  };
+  const showAlert = (title, messages, returnFocusTo, kind) => {
+    const k = kinds[kind] || kinds.warn;
+    const icon = $('#alertIcon', alertModal);
+    icon.className = 'jg-icon ' + k.cls;
+    icon.innerHTML = '<i class="bi ' + k.icon + '"></i>';
     $('#alertTitle', alertModal).textContent = title;
     const box = $('.jg-msg', alertModal);
     box.textContent = '';
@@ -74,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
     openModal(alertModal);
     if (returnFocusTo) lastFocus = returnFocusTo;
   };
+  window.jgAlert = showAlert;
 
   $$('.jg-overlay').forEach(overlay => {
     overlay.addEventListener('click', e => { if (e.target === overlay || e.target.closest('[data-modal-close]')) closeModal(overlay); });
@@ -174,12 +184,38 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (!errors.length) return;
     e.preventDefault();
-    e.stopImmediatePropagation(); 
+    e.stopImmediatePropagation();
     showAlert(errors.length === 1 && first.dataset.rule === 'phone' ? 'Teléfono no válido' : 'Revisa los datos', errors, first);
   }));
 
   const flash = $('[data-flash]');
-  if (flash) setTimeout(() => showAlert('No se pudo completar', [flash.dataset.flash]), 80);
+  if (flash) {
+    const type = flash.dataset.flashType === 'success' ? 'success' : 'error';
+    const title = type === 'success' ? 'Listo' : 'No se pudo completar';
+    setTimeout(() => showAlert(title, [flash.dataset.flash], null, type), 80);
+  }
+
+  $$('[data-diff-expected]').forEach(input => {
+    const out = $(input.dataset.diffOut);
+    const note = $(input.dataset.diffNote);
+    const fmt = n => 'RD$' + Math.abs(n).toLocaleString('es-DO');
+    const update = () => {
+      if (!out) return;
+      if (input.value === '' || !/^\d+$/.test(input.value)) {
+        out.textContent = 'Ingresa el efectivo contado';
+        out.className = 'diff-box';
+        if (note) note.required = false;
+        return;
+      }
+      const diff = Number(input.value) - Number(input.dataset.diffExpected);
+      if (diff === 0) { out.textContent = 'Cuadra exacto'; out.className = 'diff-box ok'; }
+      else if (diff > 0) { out.textContent = 'Sobrante de ' + fmt(diff); out.className = 'diff-box warn'; }
+      else { out.textContent = 'Faltante de ' + fmt(diff); out.className = 'diff-box bad'; }
+      if (note) note.required = diff !== 0;
+    };
+    input.addEventListener('input', update);
+    update();
+  });
 
   const busy = form => {
     const btn = $('button[type="submit"], button:not([type])', form);
@@ -250,14 +286,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const customer = $('#customerSelect');
   const preview = $('#amountPreview');
   if (customer && preview) {
+    const balanceOption = $('#methodSelect option[value="balance"]');
     const update = () => {
       const option = customer.selectedOptions[0];
       if (!option || !option.value) {
         preview.innerHTML = '<i class="bi bi-tag"></i> Selecciona un cliente para ver el monto';
+        if (balanceOption) { balanceOption.disabled = true; balanceOption.textContent = 'Saldo del cliente'; }
         return;
       }
       const monthly = option.dataset.type === 'monthly';
-      preview.innerHTML = `<i class="bi bi-tag-fill"></i> Total a cobrar: RD$${monthly ? '800' : '75'} · ${monthly ? 'Mensualidad' : 'Pase diario'}`;
+      const amount = monthly ? 800 : 75;
+      const balance = Number(option.dataset.balance || 0);
+      preview.innerHTML = `<i class="bi bi-tag-fill"></i> Total a cobrar: RD$${amount} · ${monthly ? 'Mensualidad' : 'Pase diario'}`;
+      if (balanceOption) {
+        balanceOption.disabled = balance < amount;
+        balanceOption.textContent = 'Saldo del cliente (RD$' + balance.toLocaleString('es-DO') + ')';
+        if (balanceOption.disabled && balanceOption.selected) $('#methodSelect').value = 'cash';
+      }
     };
     customer.addEventListener('change', update);
     update();

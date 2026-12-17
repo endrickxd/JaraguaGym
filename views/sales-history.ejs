@@ -1,0 +1,91 @@
+<%- include('partials/header') %>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon amber"><i class="bi bi-clock-history"></i></span>
+      <div><h3>Historial de ventas</h3><p>Filtra por fechas y producto. Se muestran los primeros <%= limite %> registros.</p></div>
+    </div>
+    <a class="btn btn-primary" href="/ventas"><i class="bi bi-cart-plus"></i> Nueva venta</a>
+  </div>
+  <form class="row g-3 align-items-end" method="get" action="/ventas/historial">
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="desde">Desde</label>
+      <input class="form-control" type="date" id="desde" name="desde" value="<%= desde %>">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="hasta">Hasta</label>
+      <input class="form-control" type="date" id="hasta" name="hasta" value="<%= hasta %>">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="q">Producto o categoría</label>
+      <input class="form-control" id="q" name="q" value="<%= q %>" maxlength="60" autocomplete="off" placeholder="Buscar…">
+    </div>
+    <div class="col-6 col-md-1">
+      <label class="form-label" for="limite">Mostrar</label>
+      <select class="form-select" id="limite" name="limite">
+        <option value="20" <%= limite === 20 ? 'selected' : '' %>>20</option>
+        <option value="50" <%= limite === 50 ? 'selected' : '' %>>50</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2 d-grid">
+      <button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtrar</button>
+    </div>
+  </form>
+</section>
+
+<div class="stat-row anim-up" style="--i:1">
+  <div class="stat-box"><span>Movimientos</span><strong><%= totals.lines %></strong></div>
+  <div class="stat-box"><span>Unidades vendidas</span><strong><%= totals.units %></strong></div>
+  <div class="stat-box"><span>Total vendido</span><strong><%= money(totals.total) %></strong></div>
+</div>
+
+<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4">
+  <section class="panel anim-up" style="--i:2">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon"><i class="bi bi-list-ul"></i></span>
+        <div><h3>Ventas recientes</h3><p>Mostrando <%= sales.length %> de <%= totals.lines %></p></div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table tbl align-middle mb-0">
+        <thead><tr><th>Producto</th><th>Cant.</th><th>Total</th><th>Pago</th><th>Fecha</th></tr></thead>
+        <tbody>
+          <% sales.forEach(s => { %>
+            <tr>
+              <td><%= s.name %><div class="text-secondary small"><%= s.user_name || '' %></div></td>
+              <td><%= s.quantity %></td>
+              <td><b><%= money(s.total) %></b></td>
+              <td class="text-secondary"><%= s.method === 'cash' ? 'Efectivo' : 'Transferencia' %></td>
+              <td class="text-secondary"><%= s.sold_at %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (!sales.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay ventas con estos filtros.</p><% } %>
+  </section>
+
+  <section class="panel anim-up" style="--i:3">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon blue"><i class="bi bi-bar-chart"></i></span>
+        <div><h3>Unidades por categoría y día</h3><p>Agrupado por producto y fecha</p></div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table tbl align-middle mb-0">
+        <thead><tr><th>Fecha</th><th>Categoría</th><th>Producto</th><th>Unid.</th><th>Ventas</th></tr></thead>
+        <tbody>
+          <% grouped.forEach(s => { %>
+            <tr><td class="text-secondary"><%= s.sold_at %></td><td><%= s.category %></td><td><%= s.name %></td><td><%= s.quantity %></td><td><b><%= money(s.total) %></b></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (!grouped.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay ventas con estos filtros.</p><% } %>
+  </section>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,5 +1,4 @@
 <%- include('partials/header') %>
-<%- include('partials/flash') %>
 
 <div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
   <section class="panel anim-up">
@@ -16,17 +15,23 @@
         <select class="form-select" name="customer_id" id="customerSelect" required>
           <option value="">Selecciona un cliente</option>
           <% customers.forEach(c => { %>
-            <option value="<%= c.id %>" data-type="<%= c.payment_type %>"><%= c.first_name %> <%= c.last_name %> · <%= c.payment_type === 'monthly' ? 'Mensualidad' : 'Pase diario' %></option>
+            <option value="<%= c.id %>" data-type="<%= c.payment_type %>" data-balance="<%= c.balance %>"><%= c.first_name %> <%= c.last_name %> · <%= c.status %></option>
           <% }) %>
         </select>
       </div>
+      <div class="pay-filter">
+        <% if (hidden > 0 && !showAll) { %><span><i class="bi bi-funnel"></i> Solo se muestran clientes con pase diario, sin pagos o con la mensualidad vencida o por vencer en <%= window %> días. Ocultos: <%= hidden %>.</span><% } %>
+        <% if (isAdmin) { %><a href="/pagos<%= showAll ? '' : '?todos=1' %>"><%= showAll ? 'Mostrar solo pendientes' : 'Mostrar todos los clientes' %></a><% } %>
+      </div>
+      <% if (!customers.length) { %><div class="notice"><i class="bi bi-check2-circle"></i> No hay clientes pendientes de pago hoy.</div><% } %>
       <div class="amount-preview" id="amountPreview"><i class="bi bi-tag"></i> Selecciona un cliente para ver el monto</div>
       <div class="row g-3">
         <div class="col-sm-6">
           <label class="form-label">Método de pago</label>
-          <select class="form-select" name="method">
+          <select class="form-select" name="method" id="methodSelect">
             <option value="cash">Efectivo</option>
             <option value="transfer">Transferencia</option>
+            <option value="balance" disabled>Saldo del cliente</option>
           </select>
         </div>
         <div class="col-sm-6">
@@ -64,7 +69,7 @@
                 <%= p.first_name || 'Cliente archivado' %> <%= p.last_name || '' %>
                 <% if (p.voided_at) { %><span class="badge-void" title="<%= p.void_reason %>">ANULADO</span><% } %>
               </td>
-              <td class="text-secondary"><%= p.paid_at %></td>
+              <td class="text-secondary"><%= p.paid_at %><% if (p.from_balance) { %> <small>(saldo)</small><% } %></td>
               <td><b><%= money(p.amount) %></b></td>
               <td class="text-end text-nowrap">
                 <a class="btn btn-sm btn-soft" href="/pagos/<%= p.id %>/factura" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Factura</a>

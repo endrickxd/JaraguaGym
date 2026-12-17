@@ -1,1 +1,2 @@
-<% if (typeof error !== 'undefined' && error) { %><div hidden data-flash="<%= error %>"></div><% } %>
+<% const flashData = (typeof error !== 'undefined' && error) ? { type: 'error', message: error } : ((typeof flash !== 'undefined' && flash) ? flash : null); %>
+<% if (flashData) { %><div hidden data-flash="<%= flashData.message %>" data-flash-type="<%= flashData.type %>"></div><% } %>

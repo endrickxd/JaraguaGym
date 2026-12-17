@@ -1,0 +1,62 @@
+<%- include('partials/header') %>
+
+<div class="pos-layout">
+  <section class="panel anim-up pos-catalog">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon amber"><i class="bi bi-grid-3x3-gap"></i></span>
+        <div><h3>Productos</h3><p>Toca un producto para agregarlo al carrito</p></div>
+      </div>
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="search" class="form-control form-control-sm" id="posSearch" placeholder="Buscar producto…" autocomplete="off">
+      </div>
+    </div>
+    <div class="pos-chips" id="posChips">
+      <button type="button" class="pos-chip is-active" data-cat="">Todos</button>
+      <% categories.forEach(c => { %><button type="button" class="pos-chip" data-cat="<%= c %>"><%= c %></button><% }) %>
+    </div>
+    <div class="pos-grid" id="posGrid">
+      <% products.forEach(p => { %>
+        <button type="button" class="pos-tile<%= p.stock === 0 ? ' is-out' : '' %>" data-id="<%= p.id %>" data-name="<%= p.name %>" data-price="<%= p.price %>" data-stock="<%= p.stock %>" data-cat="<%= p.category %>" <%= p.stock === 0 ? 'disabled' : '' %>>
+          <span class="pos-tile-cat"><%= p.category %></span>
+          <strong><%= p.name %></strong>
+          <span class="pos-tile-price"><%= money(p.price) %></span>
+          <span class="pos-tile-stock"><%= p.stock === 0 ? 'Agotado' : 'Stock: ' + p.stock %></span>
+          <span class="pos-tile-qty" hidden>0</span>
+        </button>
+      <% }) %>
+    </div>
+    <% if (!products.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay productos. <a href="/productos">Agrégalos en Productos</a>.</p><% } %>
+    <p class="empty" id="posNoMatch" hidden><i class="bi bi-search"></i> Ningún producto coincide con la búsqueda.</p>
+  </section>
+
+  <aside class="panel anim-up pos-cart" style="--i:1">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon"><i class="bi bi-cart3"></i></span>
+        <div><h3>Carrito</h3><p id="cartCount">Sin productos</p></div>
+      </div>
+      <button type="button" class="btn btn-sm btn-soft" id="cartClear"><i class="bi bi-trash3"></i> Vaciar</button>
+    </div>
+    <ul class="pos-lines" id="cartLines"></ul>
+    <p class="empty" id="cartEmpty"><i class="bi bi-cart"></i> Agrega productos desde la cuadrícula.</p>
+    <form action="/ventas" method="post" id="posForm" class="d-grid gap-3 mt-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="items" id="cartItems" value="[]">
+      <div class="pos-total"><span>Total</span><strong id="cartTotal">RD$0</strong></div>
+      <div>
+        <label class="form-label" for="method">Método de pago</label>
+        <select class="form-select" id="method" name="method">
+          <option value="cash">Efectivo</option>
+          <option value="transfer">Transferencia</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-lg" id="cartSubmit" disabled data-loading-text="Registrando…"><i class="bi bi-check2-circle"></i> Cobrar y registrar</button>
+    </form>
+    <p class="notice mt-3"><i class="bi bi-info-circle"></i> <a href="/ventas/historial">Ver historial de ventas</a> · <a href="/productos">Administrar inventario</a></p>
+  </aside>
+</div>
+
+<script src="/js/pos.js?v=<%= assetV %>" defer></script>
+<%- include('partials/footer') %>

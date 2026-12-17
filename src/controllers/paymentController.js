@@ -2,12 +2,14 @@ const bcrypt = require('bcryptjs');
 const db = require('../config/database');
 const audit = require('../services/auditService');
 const guard = require('../services/loginGuard');
+const ledger = require('../services/ledgerService');
 const { today, addDays, daysBetween } = require('../utils/dates');
 
 const PRICES = { monthly: 800, daily: 75 };
 const BACKDATE_DAYS = Number(process.env.PAYMENT_BACKDATE_DAYS) || 3;
 const RENEW_WINDOW_DAYS = Number(process.env.PAYMENT_RENEW_WINDOW_DAYS) || 7;
 const isValidDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && addDays(s, 0) === s;
+const num = id => String(id).padStart(6, '0');
 
 const loadPayment = id => db.prepare(
   `SELECT p.*, c.first_name, c.last_name, u.full_name AS issuer_name, vu.full_name AS void_by_name
@@ -18,28 +20,60 @@ const loadPayment = id => db.prepare(
     WHERE p.id = ?`
 ).get(id);
 
-const renderIndex = (res, status = 200, error = null) => res.status(status).render('payments', {
-  title: 'Registrar pago',
-  error,
-  today: today(),
-  customers: db.prepare('SELECT * FROM customers WHERE active=1 ORDER BY first_name').all(),
-  recent: db.prepare(
-    `SELECT p.*, c.first_name, c.last_name FROM payments p LEFT JOIN customers c ON c.id=p.customer_id ORDER BY p.id DESC LIMIT 20`
-  ).all()
-});
+const describe = (c, t) => {
+  if (c.payment_type === 'daily') return 'Pase diario';
+  if (!c.expires_at) return 'Sin pagos registrados';
+  const left = daysBetween(t, c.expires_at);
+  if (left < 0) return `Vencida hace ${-left} ${left === -1 ? 'día' : 'días'}`;
+  if (left === 0) return 'Vence hoy';
+  return `Vence en ${left} ${left === 1 ? 'día' : 'días'}`;
+};
 
-exports.index = (req, res) => renderIndex(res);
+const payableCustomers = (showAll) => {
+  const t = today();
+  const rows = db.prepare(
+    `SELECT c.*,
+            (SELECT MAX(p.expires_at) FROM payments p WHERE p.customer_id=c.id AND p.payment_type='monthly' AND p.voided_at IS NULL) AS expires_at,
+            (SELECT COUNT(*) FROM payments p WHERE p.customer_id=c.id AND p.paid_at=? AND p.voided_at IS NULL) AS paid_today,
+            (SELECT COALESCE(SUM(CASE WHEN l.kind='credit' THEN l.amount ELSE -l.amount END),0) FROM customer_ledger l WHERE l.customer_id=c.id) AS balance
+       FROM customers c WHERE c.active=1 ORDER BY c.first_name, c.last_name`
+  ).all(t);
+  const limit = addDays(t, RENEW_WINDOW_DAYS);
+  const eligible = rows.filter(c => c.paid_today === 0 && (c.payment_type === 'daily' || !c.expires_at || c.expires_at <= limit));
+  return { list: (showAll ? rows : eligible).map(c => ({ ...c, status: describe(c, t) })), hidden: rows.length - eligible.length };
+};
+
+const renderIndex = (req, res, status = 200, error = null) => {
+  const isAdmin = req.session.user.role === 'admin';
+  const showAll = isAdmin && req.query.todos === '1';
+  const { list, hidden } = payableCustomers(showAll);
+  res.status(status).render('payments', {
+    title: 'Registrar pago',
+    error,
+    today: today(),
+    isAdmin,
+    showAll,
+    hidden,
+    window: RENEW_WINDOW_DAYS,
+    customers: list,
+    recent: db.prepare(
+      `SELECT p.*, c.first_name, c.last_name FROM payments p LEFT JOIN customers c ON c.id=p.customer_id ORDER BY p.id DESC LIMIT 20`
+    ).all()
+  });
+};
+
+exports.index = (req, res) => renderIndex(req, res);
 
 exports.create = (req, res) => {
   const user = req.session.user;
-  const fail = (status, error) => renderIndex(res, status, error);
-  const num = id => String(id).padStart(6, '0');
+  const fail = (status, error) => renderIndex(req, res, status, error);
 
   const customerId = Number(req.body.customer_id);
   const customer = db.prepare('SELECT * FROM customers WHERE id=? AND active=1').get(customerId);
   if (!customer) return fail(400, 'Selecciona un cliente válido.');
 
-  const method = req.body.method;
+  const useBalance = req.body.method === 'balance';
+  const method = useBalance ? 'cash' : req.body.method;
   if (!['cash', 'transfer'].includes(method)) return fail(400, 'Método de pago inválido.');
 
   const type = customer.payment_type;
@@ -58,8 +92,12 @@ exports.create = (req, res) => {
     return fail(409, `${customer.first_name} ${customer.last_name} ya tiene un pago registrado el ${paid} (factura N.º ${num(sameDay.id)}). No se permite más de un pago por cliente el mismo día. Si fue un error, un administrador puede anularlo.`);
   }
 
-  const reference = String(req.body.reference || '').trim().replace(/\s+/g, ' ').slice(0, 80) || null;
-  if (method === 'transfer' && (!reference || reference.length < 4)) {
+  if (useBalance && ledger.balance(customerId) < amount) {
+    return fail(409, `El saldo de ${customer.first_name} (RD$${ledger.balance(customerId).toLocaleString('es-DO')}) no alcanza para pagar RD$${amount}.`);
+  }
+
+  const reference = useBalance ? null : String(req.body.reference || '').trim().replace(/\s+/g, ' ').slice(0, 80) || null;
+  if (!useBalance && method === 'transfer' && (!reference || reference.length < 4)) {
     return fail(400, 'Las transferencias necesitan el número de referencia (mínimo 4 caracteres).');
   }
   if (reference) {
@@ -82,12 +120,21 @@ exports.create = (req, res) => {
     expires = addDays(previous?.expires_at || paid, 30);
   }
 
-  const r = db.prepare(
-    'INSERT INTO payments(customer_id,payment_type,amount,method,reference,paid_at,expires_at,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?)'
-  ).run(customerId, type, amount, method, reference, paid, expires, notes, user.id);
+  const id = db.transaction(() => {
+    const r = db.prepare(
+      'INSERT INTO payments(customer_id,payment_type,amount,method,reference,paid_at,expires_at,notes,created_by,from_balance) VALUES(?,?,?,?,?,?,?,?,?,?)'
+    ).run(customerId, type, amount, method, reference, paid, expires, notes, user.id, useBalance ? 1 : 0);
+    if (useBalance) {
+      ledger.add({
+        customerId, kind: 'debit', amount, concept: `Pago de ${type === 'monthly' ? 'mensualidad' : 'pase diario'} (factura N.º ${num(r.lastInsertRowid)})`,
+        date: paid, paymentId: r.lastInsertRowid, userId: user.id
+      });
+    }
+    return r.lastInsertRowid;
+  })();
 
-  audit.log(user.id, 'CREATE', 'payment', r.lastInsertRowid, { customer_id: customerId, amount, method, paid_at: paid, expires_at: expires });
-  res.redirect(`/pagos/${r.lastInsertRowid}/factura`);
+  audit.log(user.id, 'CREATE', 'payment', id, { customer_id: customerId, amount, method: useBalance ? 'balance' : method, paid_at: paid, expires_at: expires });
+  res.redirect(`/pagos/${id}/factura`);
 };
 
 exports.receipt = (req, res) => {
@@ -138,7 +185,12 @@ exports.voidPayment = (req, res) => {
     if (later) return fail(409, 'Solo se puede anular la última mensualidad del cliente. Anula primero los pagos más recientes.');
   }
 
-  db.prepare('UPDATE payments SET voided_at=CURRENT_TIMESTAMP, voided_by=?, void_reason=? WHERE id=? AND voided_at IS NULL').run(user.id, reason, id);
+  db.transaction(() => {
+    db.prepare('UPDATE payments SET voided_at=CURRENT_TIMESTAMP, voided_by=?, void_reason=? WHERE id=? AND voided_at IS NULL').run(user.id, reason, id);
+    if (p.from_balance) {
+      ledger.add({ customerId: p.customer_id, kind: 'credit', amount: p.amount, concept: `Devolución por anulación de la factura N.º ${num(id)}`, date: today(), paymentId: id, userId: user.id });
+    }
+  })();
   guard.reset('anular', 'u' + user.id);
   audit.log(user.id, 'PAYMENT_VOID', 'payment', id, { reason, amount: p.amount, customer_id: p.customer_id, paid_at: p.paid_at });
   res.redirect(`/pagos/${id}/factura`);

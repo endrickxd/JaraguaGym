@@ -1,0 +1,27 @@
+@page { size: 80mm auto; margin: 0; }
+html, body { width: 80mm !important; margin: 0 !important; background: #fff !important; color: #000 !important; }
+.rcp-page { padding: 0 !important; background: #fff !important; min-height: 0 !important; font-family: 'Courier New', Consolas, monospace !important; }
+.rcp { width: 72mm !important; max-width: 72mm !important; margin: 0 4mm !important; padding: 3mm 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; color: #000 !important; }
+.rcp *, .rcp-page * { color: #000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; font-family: 'Courier New', Consolas, monospace !important; }
+.rcp-head { padding-bottom: 2mm !important; border-bottom: 1px dashed #000 !important; }
+.rcp-logo { width: 22mm !important; height: 22mm !important; border-radius: 0 !important; filter: grayscale(1) contrast(1.4); }
+.rcp-head h1 { font-size: 14pt !important; letter-spacing: 1px !important; }
+.rcp-slogan { font-size: 8pt !important; margin: 1mm 0 0 !important; }
+.rcp-title { margin: 3mm 0 1mm !important; font-size: 9pt !important; }
+.rcp-tag { border: 1px solid #000 !important; border-radius: 0 !important; padding: 0 2mm !important; font-size: 8pt !important; }
+.rcp-number { margin-bottom: 2mm !important; font-size: 9pt !important; }
+.rcp-number b { font-size: 10pt !important; }
+.rcp-rows > div, .rcp-sign > div { padding: 1mm 0 !important; font-size: 8.5pt !important; border-bottom: 1px dotted #000 !important; }
+.rcp-rows dt, .rcp-sign dt { font-weight: 400 !important; }
+.rcp-total { margin: 3mm 0 !important; padding: 2mm 0 !important; border: 0 !important; border-top: 1px solid #000 !important; border-bottom: 1px solid #000 !important; border-radius: 0 !important; }
+.rcp-total span { font-size: 8pt !important; }
+.rcp-total strong { font-size: 15pt !important; }
+.rcp-sign { padding: 0 !important; border-radius: 0 !important; }
+.rcp-thanks { margin: 3mm 0 1mm !important; font-size: 9pt !important; }
+.rcp-foot { font-size: 7pt !important; }
+.rcp-void { border: 2px solid #000 !important; border-radius: 0 !important; padding: 1mm 2mm !important; margin: 2mm 0 !important; font-size: 8pt !important; }
+.rcp-void p { margin: 1mm 0 !important; }
+.no-print { display: none !important; }
+.rcp-rows dd, .rcp-sign dd { font-size: 8pt !important; font-weight: 700 !important; white-space: nowrap !important; }
+.rcp-rows dt, .rcp-sign dt { font-size: 7.5pt !important; flex-shrink: 0 !important; }
+.rcp-sign > div { gap: 2mm !important; }

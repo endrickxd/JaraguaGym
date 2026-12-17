@@ -64,8 +64,34 @@ CREATE INDEX IF NOT EXISTS idx_customers_payment_type ON customers(payment_type,
 
 const customerColumns = db.prepare('PRAGMA table_info(customers)').all().map(c => c.name);
 if (!customerColumns.includes('phone')) db.exec('ALTER TABLE customers ADD COLUMN phone TEXT');
+const paymentColumns = db.prepare('PRAGMA table_info(payments)').all().map(c => c.name);
+if (!paymentColumns.includes('voided_at')) db.exec('ALTER TABLE payments ADD COLUMN voided_at TEXT');
+if (!paymentColumns.includes('voided_by')) db.exec('ALTER TABLE payments ADD COLUMN voided_by INTEGER');
+if (!paymentColumns.includes('void_reason')) db.exec('ALTER TABLE payments ADD COLUMN void_reason TEXT');
+if (!paymentColumns.includes('from_balance')) db.exec('ALTER TABLE payments ADD COLUMN from_balance INTEGER NOT NULL DEFAULT 0');
+
+const closingColumns = db.prepare('PRAGMA table_info(daily_closings)').all().map(c => c.name);
+if (!closingColumns.includes('cash_counted')) db.exec('ALTER TABLE daily_closings ADD COLUMN cash_counted INTEGER');
+if (!closingColumns.includes('cash_difference')) db.exec('ALTER TABLE daily_closings ADD COLUMN cash_difference INTEGER');
+if (!closingColumns.includes('closing_notes')) db.exec('ALTER TABLE daily_closings ADD COLUMN closing_notes TEXT');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS customer_ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  kind TEXT NOT NULL CHECK(kind IN ('credit','debit')),
+  amount INTEGER NOT NULL CHECK(amount > 0),
+  method TEXT CHECK(method IN ('cash','transfer')),
+  concept TEXT NOT NULL,
+  entry_date TEXT NOT NULL,
+  payment_id INTEGER REFERENCES payments(id),
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_ledger_customer ON customer_ledger(customer_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_date ON customer_ledger(entry_date);
+`);
 module.exports = db;
-// Anulación de pagos
 const paymentCols = db.prepare('PRAGMA table_info(payments)').all().map(c => c.name);
 if (!paymentCols.includes('voided_at')) db.exec('ALTER TABLE payments ADD COLUMN voided_at TEXT');
 if (!paymentCols.includes('voided_by')) db.exec('ALTER TABLE payments ADD COLUMN voided_by INTEGER');

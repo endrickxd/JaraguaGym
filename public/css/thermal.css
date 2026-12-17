@@ -1,0 +1,30 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+.th-page { background: #e5e7eb; padding: 24px 8px; font-family: 'Courier New', Consolas, monospace; color: #000; }
+.th { width: 80mm; margin: 0 auto; padding: 4mm; background: #fff; color: #000; font-size: 9pt; line-height: 1.25; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .35); }
+.th-head { text-align: center; padding-bottom: 2mm; border-bottom: 1px dashed #000; }
+.th-logo { width: 20mm; height: 20mm; display: block; margin: 0 auto 1mm; object-fit: cover; border-radius: 50%; filter: grayscale(1) contrast(1.4); }
+.th-head h1 { margin: 0; font-size: 14pt; letter-spacing: 1px; }
+.th-head p { margin: .5mm 0 0; font-size: 9pt; }
+.th-status { margin-top: 1.5mm !important; padding: .5mm 0; border: 1px solid #000; font-weight: 700; letter-spacing: .5px; }
+.th-sec { padding: 2mm 0; border-bottom: 1px dashed #000; }
+.th-sec h2 { margin: 0 0 1mm; font-size: 9pt; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid #000; }
+.th-row { display: flex; justify-content: space-between; gap: 3mm; }
+.th-row span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.th-row span:last-child { white-space: nowrap; font-weight: 700; }
+.th-sub { font-size: 7.5pt; margin-bottom: 1mm; overflow-wrap: anywhere; }
+.th-big { font-weight: 700; margin-top: 1mm; padding: 1mm 0; border-top: 1px solid #000; border-bottom: 1px solid #000; font-size: 10.5pt; }
+.th-sign { margin-top: 6mm; font-size: 8.5pt; }
+.th-foot { border-bottom: 0; text-align: center; }
+.th-foot .th-sign { text-align: left; }
+.th-actions { display: grid; gap: 8px; margin-top: 12px; font-family: 'Inter', system-ui, sans-serif; }
+.th-actions button { height: 44px; border: 0; border-radius: 10px; background: #047857; color: #fff; font-weight: 700; cursor: pointer; }
+.th-actions a { text-align: center; color: #047857; font-weight: 600; text-decoration: none; }
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  html, body { width: 80mm; background: #fff; }
+  .th-page { padding: 0; background: #fff; }
+  .th { width: 80mm; margin: 0; box-shadow: none; padding: 3mm 4mm; }
+  .th, .th * { color: #000 !important; background: transparent !important; }
+  .no-print { display: none !important; }
+}

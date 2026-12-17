@@ -1,6 +1,4 @@
-// Limpia los datos de prueba
 // Ejecutar con el servidor detenido:  node src/scripts/reset-data.js
-// Ojo, es importante Conservar siempre los usuarios y sus contraseñas Antes de borrar, guarda una copia de seguridad.
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
@@ -16,8 +14,8 @@ const count = table => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 (async () => {
   try {
     console.log('\nLIMPIEZA DE DATOS DE PRUEBA - Jaragua Gym\n');
-    console.log('Se borrará siempre:  pagos (' + count('payments') + '), ventas (' + count('sales') + '), gastos (' + count('expenses') +
-      '), cierres de caja (' + count('daily_closings') + ') y bitácora (' + count('audit_log') + ').');
+    console.log('Se borrará siempre:  pagos (' + count('payments') + '), movimientos de cuenta (' + count('customer_ledger') + '), ventas (' + count('sales') + '), gastos (' + count('expenses') +
+  '), cierres de caja (' + count('daily_closings') + ') y bitácora (' + count('audit_log') + ').');
     console.log('Los usuarios del sistema NO se tocan.\n');
 
     const delCustomers = yes(await ask('¿Borrar también todos los clientes (' + count('customers') + ')? (s/n): '));
@@ -46,7 +44,7 @@ const count = table => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
       return;
     }
 
-    const tables = ['sales', 'payments', 'expenses', 'daily_closings', 'audit_log'];
+   const tables = ['sales', 'customer_ledger', 'payments', 'expenses', 'daily_closings', 'audit_log'];
     if (delCustomers) tables.push('customers');
     if (delProducts) tables.push('products');
 

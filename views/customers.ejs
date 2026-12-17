@@ -1,5 +1,4 @@
 <%- include('partials/header') %>
-<%- include('partials/flash') %>
 
 <section class="panel anim-up">
   <div class="panel-head">
@@ -86,6 +85,7 @@
                 </td>
                 <td class="text-secondary"><%= c.address %></td>
                 <td class="text-end text-nowrap">
+                  <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/cuenta" data-bs-toggle="tooltip" title="Cuenta y abonos"><i class="bi bi-wallet2"></i></a>
                   <a class="btn btn-sm btn-soft" href="/clientes/<%= c.id %>/editar" data-bs-toggle="tooltip" title="Editar"><i class="bi bi-pencil-square"></i></a>
                   <% if (currentUser.role === 'admin') { %>
                     <form class="d-inline" method="post" action="/clientes/<%= c.id %>/archivar" data-confirm="¿Archivar este cliente? El historial de pagos se conservará.">

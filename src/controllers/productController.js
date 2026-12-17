@@ -1,6 +1,5 @@
 const db = require('../config/database');
 const audit = require('../services/auditService');
-const { today } = require('../utils/dates');
 const v = require('../utils/validators');
 
 const MAX_PRICE = 100000;
@@ -22,24 +21,22 @@ function readForm(body) {
 const duplicateName = (name, exceptId = 0) =>
   db.prepare('SELECT id, name FROM products WHERE active=1 AND id<>?').all(exceptId).find(p => v.fold(p.name) === v.fold(name));
 
-const page = (error = null) => ({
-  title: 'Productos e inventario',
-  error,
-  products: db.prepare('SELECT * FROM products WHERE active=1 ORDER BY category,name').all(),
-  sales: db.prepare('SELECT s.*,p.name FROM sales s JOIN products p ON p.id=s.product_id ORDER BY s.id DESC LIMIT 15').all(),
-  categoryDaily: db.prepare('SELECT p.category,p.name,s.sold_at,SUM(s.quantity) quantity,SUM(s.total) total FROM sales s JOIN products p ON p.id=s.product_id GROUP BY p.category,p.name,s.sold_at ORDER BY s.sold_at DESC,p.category,p.name LIMIT 40').all()
-});
-const renderIndex = (res, status = 200, error = null) => res.status(status).render('products', page(error));
-
-exports.index = (req, res) => renderIndex(res);
+exports.index = (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 60);
+  const limite = Number(req.query.limite) === 50 ? 50 : 20;
+  const like = `%${q.replace(/[%_\\]/g, ' ')}%`;
+  const products = db.prepare('SELECT * FROM products WHERE active=1 AND (name LIKE ? OR category LIKE ?) ORDER BY category,name LIMIT ?').all(like, like, limite);
+  const total = db.prepare('SELECT COUNT(*) AS n FROM products WHERE active=1 AND (name LIKE ? OR category LIKE ?)').get(like, like).n;
+  res.render('products', { title: 'Productos e inventario', products, total, q, limite, error: null });
+};
 
 exports.create = (req, res) => {
   const { data, error } = readForm(req.body);
-  if (error) return renderIndex(res, 400, error);
-  if (duplicateName(data.name)) return renderIndex(res, 409, 'Ya existe un producto activo con ese nombre. Edítalo en lugar de crearlo otra vez.');
+  if (error) return res.notify('error', error, '/productos');
+  if (duplicateName(data.name)) return res.notify('error', 'Ya existe un producto activo con ese nombre. Edítalo en lugar de crearlo otra vez.', '/productos');
   const r = db.prepare('INSERT INTO products(name,category,price,stock) VALUES(?,?,?,?)').run(data.name, data.category, data.price, data.stock);
   audit.log(req.session.user.id, 'CREATE', 'product', r.lastInsertRowid, data);
-  res.redirect('/productos');
+  res.notify('success', 'Producto agregado al inventario.', '/productos');
 };
 
 exports.edit = (req, res) => {
@@ -52,42 +49,17 @@ exports.update = (req, res) => {
   const id = Number(req.params.id);
   const old = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(id);
   if (!old) return res.status(404).send('Producto no encontrado.');
-  const back = (status, error) => res.status(status).render('product-edit', {
-    title: 'Editar producto', error,
-    product: { ...old, name: req.body.name ?? old.name, category: req.body.category ?? old.category, price: req.body.price ?? old.price, stock: req.body.stock ?? old.stock }
-  });
+  const back = `/productos/${id}/editar`;
   const { data, error } = readForm(req.body);
-  if (error) return back(400, error);
-  if (duplicateName(data.name, id)) return back(409, 'Ya existe otro producto activo con ese nombre.');
+  if (error) return res.notify('error', error, back);
+  if (duplicateName(data.name, id)) return res.notify('error', 'Ya existe otro producto activo con ese nombre.', back);
   db.prepare('UPDATE products SET name=?,category=?,price=?,stock=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
     .run(data.name, data.category, data.price, data.stock, id);
   audit.log(req.session.user.id, 'UPDATE', 'product', id, {
     before: { name: old.name, category: old.category, price: old.price, stock: old.stock },
     after: data
   });
-  res.redirect('/productos');
-};
-
-exports.sale = (req, res) => {
-  const id = Number(req.body.product_id);
-  const qty = Number(req.body.quantity);
-  const method = req.body.method;
-  const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(id);
-  if (!p || !Number.isInteger(qty) || qty < 1 || !['cash', 'transfer'].includes(method)) {
-    return renderIndex(res, 400, 'Producto, cantidad o método de pago inválido.');
-  }
-  if (qty > p.stock) return renderIndex(res, 400, `Solo quedan ${p.stock} unidades de ${p.name}.`);
-  const soldAt = today();
-  if (db.prepare('SELECT id FROM daily_closings WHERE closing_date=?').get(soldAt)) return renderIndex(res, 409, 'La caja de hoy ya está cerrada.');
-
-  const total = p.price * qty;
-  db.transaction(() => {
-    db.prepare('INSERT INTO sales(product_id,quantity,unit_price,total,method,sold_at,created_by) VALUES(?,?,?,?,?,?,?)')
-      .run(id, qty, p.price, total, method, soldAt, req.session.user.id);
-    db.prepare('UPDATE products SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(qty, id);
-  })();
-  audit.log(req.session.user.id, 'SALE', 'product', id, { quantity: qty, total, method });
-  res.redirect('/productos');
+  res.notify('success', 'Producto actualizado.', '/productos');
 };
 
 exports.archive = (req, res) => {
@@ -97,5 +69,5 @@ exports.archive = (req, res) => {
     db.prepare('UPDATE products SET active=0 WHERE id=?').run(id);
     audit.log(req.session.user.id, 'ARCHIVE', 'product', id, { name: old.name });
   }
-  res.redirect('/productos');
+  res.notify('success', 'Producto eliminado del inventario.', '/productos');
 };

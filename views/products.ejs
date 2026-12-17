@@ -1,5 +1,4 @@
 <%- include('partials/header') %>
-<%- include('partials/flash') %>
 
 <section class="panel anim-up">
   <div class="panel-head">
@@ -32,17 +31,24 @@
   </form>
 </section>
 
-<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4 tw-mb-4">
-  <section class="panel anim-up" style="--i:1">
+<section class="panel anim-up" style="--i:1">
     <div class="panel-head">
       <div class="panel-title">
         <span class="panel-icon blue"><i class="bi bi-box-seam"></i></span>
-        <div><h3>Inventario</h3><p><%= products.length %> productos activos</p></div>
+        <div><h3>Inventario</h3><p>Mostrando <%= products.length %> de <%= total %> productos</p></div>
       </div>
-      <div class="search-box">
-        <i class="bi bi-search"></i>
-        <input type="search" class="form-control form-control-sm" placeholder="Buscar…" data-table-filter="#tblProducts">
-      </div>
+      <form class="d-flex gap-2 flex-wrap" method="get" action="/productos">
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="search" name="q" value="<%= q %>" class="form-control form-control-sm" placeholder="Buscar…" maxlength="60" autocomplete="off">
+        </div>
+        <select class="form-select form-select-sm w-auto" name="limite" aria-label="Cantidad a mostrar">
+          <option value="20" <%= limite === 20 ? 'selected' : '' %>>20</option>
+          <option value="50" <%= limite === 50 ? 'selected' : '' %>>50</option>
+        </select>
+        <button class="btn btn-sm btn-soft"><i class="bi bi-funnel"></i></button>
+        <a class="btn btn-sm btn-primary" href="/ventas"><i class="bi bi-cart-check"></i> Registrar venta</a>
+      </form>
     </div>
     <div class="table-responsive">
       <table class="table tbl table-hover align-middle mb-0" id="tblProducts">
@@ -68,82 +74,5 @@
     </div>
     <% if (!products.length) { %><p class="empty"><i class="bi bi-inbox"></i> Aún no hay productos registrados.</p><% } %>
   </section>
-
-  <section class="panel anim-up" style="--i:2">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="panel-icon amber"><i class="bi bi-cart-check"></i></span>
-        <div><h3>Registrar venta</h3><p>Descuenta automáticamente del inventario</p></div>
-      </div>
-    </div>
-    <form class="row g-3" action="/productos/venta" method="post">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <div class="col-12">
-        <label class="form-label" for="product_id">Producto</label>
-        <select class="form-select" id="product_id" name="product_id" required>
-          <% products.forEach(p => { %>
-            <option value="<%= p.id %>" <%= p.stock === 0 ? 'disabled' : '' %>><%= p.name %> · <%= money(p.price) %> · Stock: <%= p.stock %></option>
-          <% }) %>
-        </select>
-      </div>
-      <div class="col-sm-5">
-        <label class="form-label" for="quantity">Cantidad</label>
-        <input class="form-control" type="number" id="quantity" name="quantity" min="1" value="1" required>
-      </div>
-      <div class="col-sm-7">
-        <label class="form-label" for="method">Método de pago</label>
-        <select class="form-select" id="method" name="method">
-          <option value="cash">Efectivo</option>
-          <option value="transfer">Transferencia</option>
-        </select>
-      </div>
-      <div class="col-12">
-        <button class="btn btn-primary w-100" data-loading-text="Registrando…"><i class="bi bi-check2"></i> Registrar venta</button>
-      </div>
-    </form>
-  </section>
-</div>
-
-<div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-4">
-  <section class="panel anim-up" style="--i:3">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="panel-icon"><i class="bi bi-clock-history"></i></span>
-        <div><h3>Ventas recientes</h3><p>Unidades vendidas por movimiento</p></div>
-      </div>
-    </div>
-    <div class="table-responsive">
-      <table class="table tbl align-middle mb-0">
-        <thead><tr><th>Producto</th><th>Cant.</th><th>Precio unit.</th><th>Total</th><th>Fecha</th></tr></thead>
-        <tbody>
-          <% sales.forEach(s => { %>
-            <tr><td><%= s.name %></td><td><%= s.quantity %></td><td><%= money(s.unit_price) %></td><td><b><%= money(s.total) %></b></td><td class="text-secondary"><%= s.sold_at %></td></tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <% if (!sales.length) { %><p class="empty"><i class="bi bi-inbox"></i> Todavía no hay ventas.</p><% } %>
-  </section>
-
-  <section class="panel anim-up" style="--i:4">
-    <div class="panel-head">
-      <div class="panel-title">
-        <span class="panel-icon blue"><i class="bi bi-bar-chart"></i></span>
-        <div><h3>Unidades por categoría y día</h3><p>Detalle agrupado por producto y fecha</p></div>
-      </div>
-    </div>
-    <div class="table-responsive">
-      <table class="table tbl align-middle mb-0">
-        <thead><tr><th>Fecha</th><th>Categoría</th><th>Producto</th><th>Unid.</th><th>Ventas</th></tr></thead>
-        <tbody>
-          <% categoryDaily.forEach(s => { %>
-            <tr><td class="text-secondary"><%= s.sold_at %></td><td><%= s.category %></td><td><%= s.name %></td><td><%= s.quantity %></td><td><b><%= money(s.total) %></b></td></tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <% if (!categoryDaily.length) { %><p class="empty"><i class="bi bi-inbox"></i> Todavía no hay ventas.</p><% } %>
-  </section>
-</div>
 
 <%- include('partials/footer') %>

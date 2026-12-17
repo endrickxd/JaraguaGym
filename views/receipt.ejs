@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/vendor/fonts/inter/600.css">
   <link rel="stylesheet" href="/vendor/fonts/manrope/800.css">
   <link rel="stylesheet" href="/css/receipt.css?v=<%= assetV %>">
+  <link rel="stylesheet" href="/css/receipt-80.css?v=<%= assetV %>" media="print">
 </head>
 <body class="rcp-page">
   <article class="rcp">
@@ -45,7 +46,7 @@
       <div><dt>Concepto</dt><dd><%= p.payment_type === 'monthly' ? 'Mensualidad' : 'Pase diario' %></dd></div>
       <div><dt>Fecha de pago</dt><dd><%= p.paid_at %></dd></div>
       <% if (p.expires_at) { %><div><dt>Válido hasta</dt><dd><%= p.expires_at %></dd></div><% } %>
-      <div><dt>Método</dt><dd><%= p.method === 'cash' ? 'Efectivo' : 'Transferencia' %></dd></div>
+      <div><dt>Método</dt><dd><%= p.from_balance ? 'Saldo del cliente' : (p.method === 'cash' ? 'Efectivo' : 'Transferencia') %></dd></div>
       <% if (p.reference) { %><div><dt>Referencia</dt><dd><%= p.reference %></dd></div><% } %>
     </dl>
 

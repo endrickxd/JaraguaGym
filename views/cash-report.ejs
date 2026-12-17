@@ -1,0 +1,126 @@
+<%
+  const m = n => new Intl.NumberFormat('es-DO', { maximumFractionDigits: 0 }).format(Number(n || 0));
+  const num = id => String(id).padStart(6, '0');
+  const who = r => r.first_name ? r.first_name + ' ' + r.last_name : 'Cliente archivado';
+  const meth = x => x === 'cash' ? 'Efec.' : 'Transf.';
+  const printedAt = new Date().toLocaleString('es-DO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+%>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reporte de caja <%= date %> | Jaragua Gym</title>
+  <link rel="icon" type="image/png" href="/img/logo.png">
+  <link rel="stylesheet" href="/css/thermal.css?v=<%= assetV %>">
+</head>
+<body class="th-page">
+  <article class="th" id="thermal">
+    <header class="th-head">
+      <img class="th-logo" src="/img/logo.png" alt="">
+      <h1>JARAGUA GYM</h1>
+      <p>REPORTE DE CAJA</p>
+      <p><b><%= date %></b></p>
+      <p class="th-status"><%= closing ? 'CIERRE DEFINITIVO' : 'PRELIMINAR - DÍA ABIERTO' %></p>
+    </header>
+
+    <section class="th-sec">
+      <h2>Mensualidades y pases</h2>
+      <% payments.forEach(p => { %>
+        <div class="th-row"><span>#<%= num(p.id) %> <%= who(p) %></span><span><%= m(p.amount) %></span></div>
+        <div class="th-sub"><%= p.payment_type === 'monthly' ? 'Mensualidad' : 'Pase diario' %> · <%= p.from_balance ? 'Saldo' : meth(p.method) %></div>
+      <% }) %>
+      <% if (!payments.length) { %><div class="th-sub">Sin movimientos</div><% } %>
+    </section>
+
+    <% if (deposits.length) { %>
+    <section class="th-sec">
+      <h2>Abonos de clientes</h2>
+      <% deposits.forEach(d => { %>
+        <div class="th-row"><span><%= who(d) %></span><span><%= m(d.amount) %></span></div>
+        <div class="th-sub"><%= d.concept %> · <%= meth(d.method) %></div>
+      <% }) %>
+    </section>
+    <% } %>
+
+    <% if (sales.length) { %>
+    <section class="th-sec">
+      <h2>Ventas de productos</h2>
+      <% sales.forEach(s => { %>
+        <div class="th-row"><span><%= s.quantity %> x <%= s.name %></span><span><%= m(s.total) %></span></div>
+        <div class="th-sub"><%= m(s.unit_price) %> c/u · <%= meth(s.method) %></div>
+      <% }) %>
+    </section>
+    <% } %>
+
+    <% if (expenses.length) { %>
+    <section class="th-sec">
+      <h2>Gastos</h2>
+      <% expenses.forEach(e => { %>
+        <div class="th-row"><span><%= e.description %></span><span>-<%= m(e.amount) %></span></div>
+        <div class="th-sub"><%= meth(e.method) %></div>
+      <% }) %>
+    </section>
+    <% } %>
+
+    <% if (charges.length) { %>
+    <section class="th-sec">
+      <h2>Descuentos de saldo (sin efectivo)</h2>
+      <% charges.forEach(c => { %>
+        <div class="th-row"><span><%= who(c) %></span><span><%= m(c.amount) %></span></div>
+        <div class="th-sub"><%= c.concept %></div>
+      <% }) %>
+    </section>
+    <% } %>
+
+    <% if (voided.length) { %>
+    <section class="th-sec">
+      <h2>Facturas anuladas</h2>
+      <% voided.forEach(p => { %>
+        <div class="th-row"><span>#<%= num(p.id) %> <%= who(p) %></span><span>(<%= m(p.amount) %>)</span></div>
+        <div class="th-sub">Motivo: <%= p.void_reason %></div>
+      <% }) %>
+    </section>
+    <% } %>
+
+    <section class="th-sec th-totals">
+      <h2>Resumen</h2>
+      <div class="th-row"><span>Mensualidades y pases</span><span><%= m(summary.payments) %></span></div>
+      <div class="th-row"><span>Abonos</span><span><%= m(summary.deposits) %></span></div>
+      <div class="th-row"><span>Ventas</span><span><%= m(summary.sales) %></span></div>
+      <div class="th-row"><span>Gastos</span><span>-<%= m(summary.expenses) %></span></div>
+      <div class="th-row th-big"><span>RESULTADO</span><span>RD$ <%= m(summary.net) %></span></div>
+    </section>
+
+    <section class="th-sec">
+      <h2>Arqueo de efectivo</h2>
+      <div class="th-row"><span>Efectivo recibido</span><span><%= m(summary.cash) %></span></div>
+      <div class="th-row"><span>Gastos en efectivo</span><span>-<%= m(summary.cashExpenses) %></span></div>
+      <div class="th-row th-big"><span>ESPERADO</span><span>RD$ <%= m(summary.cashExpected) %></span></div>
+      <% if (closing) { %>
+        <div class="th-row"><span>Contado</span><span><%= m(closing.cash_counted) %></span></div>
+        <div class="th-row th-big"><span><%= closing.cash_difference === 0 ? 'CUADRA' : (closing.cash_difference > 0 ? 'SOBRANTE' : 'FALTANTE') %></span><span>RD$ <%= m(Math.abs(closing.cash_difference)) %></span></div>
+        <% if (closing.closing_notes) { %><div class="th-sub">Nota: <%= closing.closing_notes %></div><% } %>
+      <% } else { %>
+        <div class="th-sub">Efectivo contado: ______________</div>
+      <% } %>
+      <div class="th-row"><span>Transferencias</span><span><%= m(summary.transfer) %></span></div>
+      <div class="th-row"><span>Transf. menos gastos</span><span><%= m(summary.transferNet) %></span></div>
+    </section>
+
+    <section class="th-sec th-foot">
+      <% if (closing) { %><div class="th-sub">Cerrada por <%= closing.closer || 'usuario no disponible' %></div><% } %>
+      <div class="th-sub">Impreso por <%= printedBy %></div>
+      <div class="th-sub"><%= printedAt %></div>
+      <div class="th-sign">Entrega: ____________________</div>
+      <div class="th-sign">Recibe: _____________________</div>
+    </section>
+
+    <div class="th-actions no-print">
+      <button type="button" id="printReceipt">Imprimir (80 mm)</button>
+      <a href="/caja?date=<%= date %>">Volver a caja</a>
+    </div>
+  </article>
+  <script src="/js/receipt.js?v=<%= assetV %>" defer></script>
+</body>
+</html>
