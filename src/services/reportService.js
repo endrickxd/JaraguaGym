@@ -2,6 +2,7 @@ const db = require('../config/database');
 const { monthRange } = require('../utils/dates');
 const { formatPhone } = require('../utils/phone');
 const { buildXlsx } = require('../utils/xlsx');
+const reportData = require('./reportData');
 
 const METHOD = { cash: 'Efectivo', transfer: 'Transferencia' };
 const BALANCE_LABEL = 'Saldo del cliente';
@@ -129,8 +130,50 @@ exports.buildMonthly = (mes, generatedBy) => {
     [{ v: 'Monto anulado', s: 'text' }, M(voided.reduce((t, p) => t + p.amount, 0))]
   ];
 
+  const month = reportData.monthly({ mes });
+  const blank = { v: '', s: 'default' };
+  const place = (rowIndex, cells) => {
+    const row = resumen[rowIndex];
+    while (row.length < 3) row.push(blank);
+    cells.forEach(c => row.push(c));
+  };
+  place(4, [H('Origen del dinero'), H('Monto')]);
+  place(5, [{ v: 'Mensualidades y pases', s: 'text' }, { v: payTotal, s: 'money', f: 'B6' }]);
+  place(6, [{ v: 'Abonos de clientes', s: 'text' }, { v: depositTotal, s: 'money', f: 'B9' }]);
+  place(7, [{ v: 'Ventas de productos', s: 'text' }, { v: saleTotal, s: 'money', f: 'B10' }]);
+  place(8, [{ v: 'Gastos', s: 'text' }, { v: expTotal, s: 'money', f: 'B11' }]);
+  place(10, [H('Método (mensualidades y pases)'), H('Monto')]);
+  place(11, [{ v: 'Efectivo', s: 'text' }, { v: payCash, s: 'money', f: 'B7' }]);
+  place(12, [{ v: 'Transferencia', s: 'text' }, { v: payTransfer, s: 'money', f: 'B8' }]);
+
+  const MONEY_FMT = '"RD$"#,##0';
+  const resumenCharts = [
+    { type: 'col', title: 'Ingresos y gastos del mes', numFmt: MONEY_FMT, anchor: { col: 6, row: 3, cols: 8, rows: 17 }, series: [{ name: 'Monto', cats: ['Mensualidades y pases', 'Abonos de clientes', 'Ventas de productos', 'Gastos'], values: [payTotal, depositTotal, saleTotal, expTotal], catCol: 3, valCol: 4, fromRow: 6, toRow: 9 }] },
+    { type: 'pie', title: 'Mensualidades y pases por método', numFmt: MONEY_FMT, anchor: { col: 6, row: 21, cols: 8, rows: 17 }, series: [{ name: 'Monto', cats: ['Efectivo', 'Transferencia'], values: [payCash, payTransfer], catCol: 3, valCol: 4, fromRow: 12, toRow: 13 }] }
+  ];
+
+  const dayRows = month.days.map((d, i) => [
+    { v: d.label, s: 'center' }, D(d.date), M(d.income), M(d.expenses), { v: d.net, s: 'money', f: `C${i + 2}-D${i + 2}` }
+  ]);
+  const dayLast = Math.max(dayRows.length, 1) + 1;
+  const dayHeader = ['Día', 'Fecha', 'Ingresos', 'Gastos', 'Resultado'].map(H);
+  const dayTotal = [
+    { v: 'TOTAL', s: 'totalLabel' }, { v: '', s: 'totalLabel' },
+    { v: month.days.reduce((t, d) => t + d.income, 0), s: 'totalMoney', f: `SUM(C2:C${dayLast})` },
+    { v: month.days.reduce((t, d) => t + d.expenses, 0), s: 'totalMoney', f: `SUM(D2:D${dayLast})` },
+    { v: month.days.reduce((t, d) => t + d.net, 0), s: 'totalMoney', f: `SUM(E2:E${dayLast})` }
+  ];
+  const dayChart = {
+    type: 'line', title: 'Ingresos y gastos por día', numFmt: MONEY_FMT, labels: false, anchor: { col: 6, row: 1, cols: 10, rows: 20 },
+    series: [
+      { name: 'Ingresos', color: '059669', cats: month.days.map(d => d.label), values: month.days.map(d => d.income), catCol: 0, valCol: 2, fromRow: 2, toRow: dayLast },
+      { name: 'Gastos', color: 'DC2626', cats: month.days.map(d => d.label), values: month.days.map(d => d.expenses), catCol: 0, valCol: 3, fromRow: 2, toRow: dayLast }
+    ]
+  };
+
   return buildXlsx([
-    { name: 'Resumen', rows: resumen, widths: [46, 20], hideGrid: true },
+    { name: 'Resumen', rows: resumen, widths: [46, 20, 4, 32, 16], hideGrid: true, charts: resumenCharts },
+    { name: 'Por día', rows: [dayHeader, ...dayRows, [], dayTotal], widths: [8, 14, 16, 16, 16], freezeHeader: true, charts: [dayChart] },
     { name: 'Pagos', rows: withTotals(payRows, payHeader, [5]), widths: [12, 14, 28, 15, 15, 14, 14, 20, 22, 28], freezeHeader: true, filterRows: payRows.length },
     { name: 'Anulaciones', rows: [voidHeader, ...voidRows], widths: [12, 14, 28, 15, 15, 14, 40, 22, 24], freezeHeader: true, filterRows: voidRows.length },
     { name: 'Cuentas', rows: [ledgerHeader, ...ledgerSheet], widths: [14, 28, 18, 15, 14, 44, 22], freezeHeader: true, filterRows: ledgerSheet.length },

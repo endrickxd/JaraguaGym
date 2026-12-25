@@ -1,31 +1,90 @@
 <%- include('partials/header') %>
+<link rel="stylesheet" href="/css/reports.css?v=<%= assetV %>">
 
 <section class="panel anim-up">
   <div class="panel-head">
     <div class="panel-title">
       <span class="panel-icon"><i class="bi bi-journal-text"></i></span>
-      <div><h3>Registro de actividad</h3><p>Últimos 150 eventos sensibles y movimientos de sesión</p></div>
-    </div>
-    <div class="search-box">
-      <i class="bi bi-search"></i>
-      <input type="search" class="form-control form-control-sm" placeholder="Filtrar…" data-table-filter="#tblAudit">
+      <div><h3>Registro de actividad</h3><p>Quién hizo qué y cuándo, explicado en lenguaje claro</p></div>
     </div>
   </div>
+
+  <div class="al-groups" role="group" aria-label="Tipo de actividad">
+    <a class="al-group<%= f.grupo ? '' : ' is-active' %>" href="<%= allHref %>"><i class="bi bi-list-ul"></i> Todo <span><%= allCount %></span></a>
+    <% groups.forEach(g => { %>
+      <a class="al-group<%= g.active ? ' is-active' : '' %>" href="<%= g.href %>"><i class="bi <%= g.icon %>"></i> <%= g.label %> <span><%= g.count %></span></a>
+    <% }) %>
+  </div>
+
+  <form class="al-filters" method="get" action="/bitacora">
+    <% if (f.grupo) { %><input type="hidden" name="grupo" value="<%= f.grupo %>"><% } %>
+    <div>
+      <label for="usuario">Usuario</label>
+      <select class="form-select form-select-sm" id="usuario" name="usuario">
+        <option value="">Todos</option>
+        <% users.forEach(u => { %><option value="<%= u.id %>"<%= f.usuario === u.id ? ' selected' : '' %>><%= u.full_name %> (<%= u.username %>)</option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="desde">Desde</label>
+      <input class="form-control form-control-sm" type="date" id="desde" name="desde" value="<%= f.desde %>">
+    </div>
+    <div>
+      <label for="hasta">Hasta</label>
+      <input class="form-control form-control-sm" type="date" id="hasta" name="hasta" value="<%= f.hasta %>">
+    </div>
+    <div>
+      <label for="q">Buscar</label>
+      <input class="form-control form-control-sm" id="q" name="q" value="<%= f.q %>" maxlength="60" autocomplete="off" placeholder="Nombre, producto, IP…">
+    </div>
+    <div>
+      <label for="tam">Mostrar</label>
+      <select class="form-select form-select-sm" id="tam" name="tam">
+        <% sizes.forEach(s => { %><option value="<%= s %>"<%= f.size === s ? ' selected' : '' %>><%= s %> por página</option><% }) %>
+      </select>
+    </div>
+    <div class="rc-filter-actions">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtrar</button>
+      <% if (hasFilters) { %><a class="btn btn-sm btn-soft" href="/bitacora">Limpiar</a><% } %>
+    </div>
+  </form>
+
   <div class="table-responsive">
-    <table class="table tbl table-hover align-middle mb-0" id="tblAudit">
-      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalles</th></tr></thead>
+    <table class="table tbl al-table align-middle mb-0">
+      <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué pasó</th></tr></thead>
       <tbody>
-        <% logs.forEach(l => { %>
+        <% entries.forEach(e => { %>
           <tr>
-            <td class="text-secondary text-nowrap"><%= l.created_at %></td>
-            <td><%= l.username || 'Sistema' %></td>
-            <td><span class="badge rounded-pill badge-soft-info"><%= l.action %></span></td>
-            <td><%= l.entity %> <%= l.entity_id || '' %></td>
-            <td class="details"><%= l.details || '' %></td>
+            <td class="al-when text-nowrap"><strong><%= e.day %></strong><span><%= e.time %></span></td>
+            <td>
+              <div class="al-who">
+                <span class="al-avatar"><%= e.userName.slice(0, 1).toUpperCase() %></span>
+                <div><b><%= e.userName %></b><% if (e.username) { %><small>@<%= e.username %></small><% } %></div>
+              </div>
+            </td>
+            <td>
+              <span class="al-badge tone-<%= e.tone %>"><i class="bi <%= e.icon %>"></i> <%= e.label %></span>
+              <p class="al-text"><%= e.text %></p>
+              <% if (e.chips.length) { %>
+                <div class="al-chips"><% e.chips.forEach(c => { %><span class="al-chip"><%= c %></span><% }) %></div>
+              <% } %>
+              <% if (e.raw && e.raw !== '{}') { %>
+                <details class="al-tech"><summary>Ver datos técnicos · <%= e.full %></summary><pre><%= e.raw %></pre></details>
+              <% } %>
+            </td>
           </tr>
         <% }) %>
       </tbody>
     </table>
+  </div>
+  <% if (!entries.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay actividad con esos filtros.</p><% } %>
+
+  <div class="al-pager">
+    <span><%= total %> evento<%= total === 1 ? '' : 's' %> · Página <%= page %> de <%= pages %></span>
+    <div class="d-flex gap-2">
+      <a class="btn btn-sm btn-soft<%= prevHref ? '' : ' disabled' %>" href="<%= prevHref || '#' %>"><i class="bi bi-chevron-left"></i> Anterior</a>
+      <a class="btn btn-sm btn-soft<%= nextHref ? '' : ' disabled' %>" href="<%= nextHref || '#' %>">Siguiente <i class="bi bi-chevron-right"></i></a>
+    </div>
   </div>
 </section>
 

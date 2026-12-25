@@ -71,3 +71,4 @@ Jaragua Gym centraliza la operación en una aplicación web simple y de costo m�
 ## Licencia
 
 Distribuido bajo la licencia MIT.
+

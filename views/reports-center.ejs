@@ -1,0 +1,200 @@
+<%- include('partials/header') %>
+<link rel="stylesheet" href="/css/reports.css?v=<%= assetV %>">
+
+<div class="rc-tabs" role="tablist">
+  <% types.forEach(t => { %>
+    <a class="rc-tab<%= t.active ? ' is-active' : '' %>" role="tab" href="/reportes?tipo=<%= t.key %>">
+      <i class="bi bi-<%= { inventario: 'box-seam', usuarios: 'person-gear', clientes: 'people', mensual: 'graph-up-arrow' }[t.key] %>"></i> <%= t.label %>
+    </a>
+  <% }) %>
+</div>
+
+<section class="panel anim-up">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon"><i class="bi bi-funnel"></i></span>
+      <div><h3><%= data.title %></h3><p>Elige qué quieres ver y descarga el reporte en PDF o Excel con gráficos</p></div>
+    </div>
+  </div>
+  <form class="rc-filters" method="get" action="/reportes">
+    <input type="hidden" name="tipo" value="<%= tipo %>">
+
+    <% if (tipo === 'inventario') { %>
+      <div>
+        <label for="categoria">Categoría</label>
+        <select class="form-select" id="categoria" name="categoria">
+          <option value="">Todas</option>
+          <% categories.forEach(c => { %><option value="<%= c %>"<%= f.categoria === c ? ' selected' : '' %>><%= c %></option><% }) %>
+          <option value="otras"<%= f.categoria === 'otras' ? ' selected' : '' %>>Sin clasificar</option>
+        </select>
+      </div>
+      <div>
+        <label for="stock">Existencias</label>
+        <select class="form-select" id="stock" name="stock">
+          <option value="">Todas</option>
+          <option value="disponible"<%= f.stock === 'disponible' ? ' selected' : '' %>>Disponibles</option>
+          <option value="bajo"<%= f.stock === 'bajo' ? ' selected' : '' %>>Stock bajo (5 o menos)</option>
+          <option value="agotado"<%= f.stock === 'agotado' ? ' selected' : '' %>>Agotados</option>
+        </select>
+      </div>
+    <% } %>
+
+    <% if (tipo === 'usuarios') { %>
+      <div>
+        <label for="rol">Rol</label>
+        <select class="form-select" id="rol" name="rol">
+          <option value="">Todos</option>
+          <option value="admin"<%= f.rol === 'admin' ? ' selected' : '' %>>Administrador</option>
+          <option value="operator"<%= f.rol === 'operator' ? ' selected' : '' %>>Operador</option>
+        </select>
+      </div>
+      <div>
+        <label for="estado">Estado</label>
+        <select class="form-select" id="estado" name="estado">
+          <option value="">Todos</option>
+          <option value="activo"<%= f.estado === 'activo' ? ' selected' : '' %>>Activos</option>
+          <option value="inactivo"<%= f.estado === 'inactivo' ? ' selected' : '' %>>Inactivos</option>
+        </select>
+      </div>
+    <% } %>
+
+    <% if (tipo === 'clientes') { %>
+      <div>
+        <label for="modalidad">Modalidad</label>
+        <select class="form-select" id="modalidad" name="modalidad">
+          <option value="">Todas</option>
+          <option value="monthly"<%= f.modalidad === 'monthly' ? ' selected' : '' %>>Mensualidad</option>
+          <option value="daily"<%= f.modalidad === 'daily' ? ' selected' : '' %>>Pase diario</option>
+        </select>
+      </div>
+      <div>
+        <label for="estado">Estado de la mensualidad</label>
+        <select class="form-select" id="estado" name="estado">
+          <option value="">Todos</option>
+          <option value="vigente"<%= f.estado === 'vigente' ? ' selected' : '' %>>Vigentes</option>
+          <option value="por_vencer"<%= f.estado === 'por_vencer' ? ' selected' : '' %>>Por vencer (5 días o menos)</option>
+          <option value="vencida"<%= f.estado === 'vencida' ? ' selected' : '' %>>Vencidas</option>
+          <option value="sin_pagos"<%= f.estado === 'sin_pagos' ? ' selected' : '' %>>Sin pagos</option>
+        </select>
+      </div>
+    <% } %>
+
+    <% if (tipo === 'mensual') { %>
+      <div>
+        <label for="mes">Mes</label>
+        <input class="form-control" type="month" id="mes" name="mes" value="<%= f.mes %>">
+      </div>
+    <% } else { %>
+      <div>
+        <label for="q">Buscar</label>
+        <input class="form-control" id="q" name="q" value="<%= f.q %>" maxlength="60" autocomplete="off" placeholder="<%= tipo === 'inventario' ? 'Nombre del producto' : tipo === 'usuarios' ? 'Nombre o usuario' : 'Nombre o teléfono' %>">
+      </div>
+      <div>
+        <label for="desde"><%= tipo === 'inventario' ? 'Agregados desde' : tipo === 'usuarios' ? 'Creados desde' : 'Registrados desde' %></label>
+        <input class="form-control" type="date" id="desde" name="desde" value="<%= f.desde %>">
+      </div>
+      <div>
+        <label for="hasta">Hasta</label>
+        <input class="form-control" type="date" id="hasta" name="hasta" value="<%= f.hasta %>">
+      </div>
+    <% } %>
+
+    <div class="rc-filter-actions">
+      <button class="btn btn-primary"><i class="bi bi-funnel"></i> Aplicar</button>
+      <a class="btn btn-soft" href="/reportes?tipo=<%= tipo %>">Limpiar</a>
+    </div>
+  </form>
+
+  <div class="rc-export">
+    <p><i class="bi bi-info-circle"></i> <%= data.filterText.length ? data.filterText.join(' · ') : 'Sin filtros: se exportan todos los registros' %> — <b><%= data.rows.length %></b> registro<%= data.rows.length === 1 ? '' : 's' %></p>
+    <div class="rc-export-buttons">
+      <a class="btn btn-danger" href="<%= pdfHref %>"><i class="bi bi-file-earmark-pdf"></i> Descargar PDF</a>
+      <a class="btn btn-success" href="<%= xlsxHref %>"><i class="bi bi-file-earmark-excel"></i> Descargar Excel</a>
+    </div>
+  </div>
+</section>
+
+<div class="rc-kpis">
+  <% kpis.forEach(k => { %>
+    <div class="rc-kpi<%= k.tone ? ' tone-' + k.tone : '' %>"><span><%= k.label %></span><strong><%= k.text %></strong></div>
+  <% }) %>
+</div>
+
+<%
+  const bars = (items, labelKey, valueKey, fmt) => {
+    const max = Math.max(...items.map(i => i[valueKey]), 1);
+    return items.map((i, n) => ({ label: i[labelKey], value: fmt(i[valueKey]), pct: Math.round((i[valueKey] / max) * 100), c: 'c' + (n % 5) }));
+  };
+  const num = v => String(v);
+  const cards = [];
+  if (tipo === 'inventario') {
+    cards.push({ title: 'Valor del inventario por categoría', sub: 'Precio por unidades en stock', bars: bars(data.groups, 'label', 'value', money) });
+    cards.push({ title: 'Unidades por categoría', sub: 'Cuántas piezas hay en cada una', bars: bars(data.groups, 'label', 'units', num) });
+  } else if (tipo === 'usuarios') {
+    cards.push({ title: 'Usuarios por rol', sub: 'Administradores y operadores', bars: bars(data.groups.roles, 'label', 'count', num) });
+    cards.push({ title: 'Cuentas por estado', sub: 'Activas e inactivas', bars: bars(data.groups.states, 'label', 'count', num) });
+    cards.push({ title: 'Usuarios creados por mes', sub: 'Fecha de creación de las cuentas', bars: bars(data.groups.months, 'label', 'count', num) });
+  } else if (tipo === 'clientes') {
+    cards.push({ title: 'Clientes por modalidad', sub: 'Mensualidad y pase diario', bars: bars(data.groups.types, 'label', 'count', num) });
+    cards.push({ title: 'Estado de los clientes', sub: 'Vigentes, por vencer y vencidos', bars: bars(data.groups.states, 'label', 'count', num) });
+    cards.push({ title: 'Clientes nuevos por mes', sub: 'Fecha de registro', bars: bars(data.groups.months, 'label', 'count', num) });
+  } else {
+    const s = data.summary;
+    cards.push({ title: 'Ingresos y gastos del mes', sub: 'De dónde viene y a dónde va el dinero', bars: bars([
+      { label: 'Mensualidades y pases', value: s.memberships }, { label: 'Abonos de clientes', value: s.deposits },
+      { label: 'Ventas de productos', value: s.sales }, { label: 'Gastos', value: s.expenses }], 'label', 'value', money) });
+    cards.push({ title: 'Productos más vendidos', sub: 'Por monto vendido en el mes', bars: bars(data.topProducts, 'label', 'value', money) });
+  }
+%>
+<div class="rc-bento">
+  <% cards.forEach(card => { %>
+    <article class="rc-card">
+      <h4><%= card.title %></h4>
+      <p><%= card.sub %></p>
+      <% if (card.bars.length && card.bars.some(b => b.pct > 0)) { %>
+        <div class="rc-bars">
+          <% card.bars.forEach(b => { %>
+            <div class="rc-bar-row">
+              <span class="rc-bar-label" title="<%= b.label %>"><%= b.label %></span>
+              <span class="rc-bar-track"><span class="rc-bar-fill <%= b.c %>" style="width: <%= b.pct %>%"></span></span>
+              <span class="rc-bar-value"><%= b.value %></span>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="rc-empty">Sin datos para mostrar</div>
+      <% } %>
+    </article>
+  <% }) %>
+</div>
+
+<section class="panel anim-up" style="--i:1">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="panel-icon blue"><i class="bi bi-table"></i></span>
+      <div><h3><%= tipo === 'mensual' ? 'Movimiento por día' : 'Detalle' %></h3><p>Vista previa de los primeros <%= limit %> registros; el archivo incluye todos</p></div>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table tbl table-hover align-middle mb-0">
+      <thead><tr><% data.columns.forEach(c => { %><th class="<%= c.align === 'right' ? 'text-end' : c.align === 'center' ? 'text-center' : '' %>"><%= c.label %></th><% }) %></tr></thead>
+      <tbody>
+        <% preview.forEach(row => { %>
+          <tr>
+            <% row.forEach(cell => { %>
+              <td class="<%= cell.align === 'right' ? 'text-end' : cell.align === 'center' ? 'text-center' : '' %>">
+                <% if (cell.tone) { %><span class="rc-pill <%= cell.tone %>"><%= cell.text %></span>
+                <% } else if (cell.strong) { %><b><%= cell.text %></b>
+                <% } else { %><%= cell.text %><% } %>
+              </td>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (!preview.length) { %><p class="empty"><i class="bi bi-inbox"></i> No hay registros con los filtros elegidos.</p><% } %>
+  <% if (data.rows.length > limit) { %><p class="rc-note">Se muestran <%= limit %> de <%= data.rows.length %> registros. Descarga el PDF o el Excel para ver todos.</p><% } %>
+</section>
+
+<%- include('partials/footer') %>
