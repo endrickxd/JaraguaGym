@@ -13,11 +13,12 @@ html, body { margin: 0; min-height: 100%; }
 .lg-hero {
   position: relative; overflow: hidden; color: #fff; display: flex;
   background:
-    linear-gradient(160deg, rgba(5, 46, 34, .90), rgba(6, 95, 70, .72)),
-    url('/img/login-bg.jpg') center / cover,
+    linear-gradient(180deg, rgba(5, 46, 34, .70) 0%, rgba(5, 46, 34, .08) 24%, rgba(5, 46, 34, .18) 40%, rgba(5, 46, 34, .86) 64%, rgba(5, 46, 34, .97) 100%),
+    url('/img/login-bg.webp') 46% 30% / cover,
     linear-gradient(135deg, #065f46, #052e22);
 }
 .lg-hero-inner { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 48px 56px; }
+.lg-hero-inner > .lg-brand { margin-bottom: auto; }
 .lg-brand { display: flex; align-items: center; gap: 12px; }
 .lg-brand b { display: block; font: 800 1.05rem 'Manrope', sans-serif; letter-spacing: 1.8px; }
 .lg-brand small { display: block; color: #a7d3c0; font-size: .6rem; letter-spacing: 1.6px; margin-top: 3px; }
@@ -34,15 +35,11 @@ html, body { margin: 0; min-height: 100%; }
 .lg-features li { display: flex; align-items: center; gap: 12px; font-weight: 500; }
 .lg-features i { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: var(--accent); }
 .lg-foot { color: #8fc0a9; font-size: .78rem; }
-.lg-blob { position: absolute; border-radius: 50%; filter: blur(60px); animation: lg-float 9s ease-in-out infinite; }
-.lg-blob.b1 { width: 320px; height: 320px; background: #84cc16; top: -90px; right: -70px; opacity: .28; }
-.lg-blob.b2 { width: 280px; height: 280px; background: #10b981; bottom: -80px; left: -60px; opacity: .45; animation-delay: -4s; }
 
 /* ---------- Panel derecho ---------- */
 .lg-side { display: grid; place-items: center; padding: 32px 20px; background: radial-gradient(circle at 100% 0, #ecfdf5, transparent 45%), #fff; }
 .lg-card { width: min(100%, 420px); display: grid; gap: 18px; animation: lg-up .6s cubic-bezier(.2, .8, .2, 1) both; }
 .lg-card.is-error, .lg-card.shake { animation: lg-shake .55s both; }
-.lg-mobile-mark { display: none; }
 .lg-eyebrow { font-size: .66rem; letter-spacing: 1.8px; color: #7d8f87; font-weight: 700; }
 .lg-card h1 { font-size: 1.9rem; font-weight: 800; }
 .lg-sub { margin: -8px 0 4px; color: var(--muted); }
@@ -95,15 +92,8 @@ html, body { margin: 0; min-height: 100%; }
 @keyframes lg-slide { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
 @keyframes lg-out { to { opacity: 0; transform: translateX(30px); } }
 @keyframes lg-rot { to { transform: rotate(360deg); } }
-@keyframes lg-float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-24px) scale(1.06); } }
 @keyframes lg-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
 
-@media (max-width: 899.98px) {
-  .lg-wrap { grid-template-columns: 1fr; }
-  .lg-hero { display: none; }
-  .lg-mobile-mark { display: grid; }
-  .lg-side { min-height: 100vh; }
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -115,3 +105,62 @@ html, body { margin: 0; min-height: 100%; }
 .lg-card .lg-eyebrow { text-align: center; }
 .lg-card h1, .lg-card .lg-sub { text-align: center; }
 .lg-notice { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; font-size: .88rem; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; }
+
+/* ---------- Responsive ---------- */
+@supports (min-height: 100dvh) { .lg-wrap { min-height: 100dvh; } }
+
+/* Pantallas de escritorio bajas: se compacta el panel de la foto */
+@media (min-width: 900px) and (max-height: 700px) {
+  .lg-hero-inner { padding: 28px 40px; gap: 20px; }
+  .lg-hero h2 { font-size: 2rem; margin-bottom: 10px; }
+  .lg-features { margin-top: 16px; gap: 8px; }
+  .lg-card { gap: 13px; }
+  .lg-card-logo { width: 80px; height: 80px; }
+}
+
+/* Móvil y tablet: la foto pasa a ser cabecera y el formulario sube sobre ella */
+@media (max-width: 899.98px) {
+  .lg-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .lg-hero {
+    height: clamp(190px, 34vh, 380px);
+    background:
+      linear-gradient(180deg, rgba(5, 46, 34, .30), rgba(5, 46, 34, .05) 45%, rgba(5, 46, 34, .60)),
+      url('/img/login-bg-sm.webp') 50% 32% / cover,
+      linear-gradient(135deg, #065f46, #052e22);
+  }
+  .lg-hero-inner { display: none; }
+  .lg-side {
+    position: relative; z-index: 1; margin-top: -28px; place-items: start center; border-radius: 28px 28px 0 0; background: #fff;
+    padding: 0 max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  .lg-card { gap: 16px; }
+  .lg-card-logo { width: 96px; height: 96px; margin-top: -48px; border: 4px solid #fff; background: #fff; }
+  .lg-card h1 { font-size: clamp(1.5rem, 6.5vw, 1.9rem); }
+  /* 16px evita que iOS haga zoom al enfocar un campo */
+  .lg-input input { font-size: 1rem; height: 52px; }
+  .lg-eye { width: 44px; height: 44px; right: 4px; }
+  .lg-toast { top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; max-width: none; }
+  .lg-toast button { margin-left: auto; width: 40px; height: 40px; }
+}
+
+/* Teléfonos pequeños: todo el formulario visible sin desplazarse */
+@media (max-width: 559.98px) and (max-height: 640px) {
+  .lg-hero { height: 130px; }
+  .lg-card { gap: 11px; }
+  .lg-card-logo { width: 80px; height: 80px; margin-top: -40px; }
+  .lg-card-slogan, .lg-card .lg-eyebrow { display: none; }
+  .lg-input input, .lg-btn { height: 48px; }
+}
+
+/* Teléfono en horizontal: foto a la izquierda, formulario a la derecha */
+@media (min-width: 560px) and (max-width: 959.98px) and (max-height: 500px) {
+  .lg-wrap { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: auto; }
+  .lg-hero { height: auto; }
+  .lg-hero-inner { display: none; }
+  .lg-side { margin-top: 0; border-radius: 0; place-items: center; padding-top: 18px; padding-bottom: 18px; }
+  .lg-card { gap: 10px; }
+  .lg-card-logo, .lg-card-slogan, .lg-card .lg-eyebrow { display: none; }
+  .lg-card h1 { font-size: 1.4rem; }
+  .lg-input input, .lg-btn { height: 46px; }
+}
+@media (hover: none) { .lg-btn:hover:not(:disabled) { transform: none; } }

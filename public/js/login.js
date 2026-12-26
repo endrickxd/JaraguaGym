@@ -11,6 +11,9 @@ document.addEventListener('DOMContentLoaded', () => {
   logo.onload = () => document.querySelectorAll('.brand-mark').forEach(m => { m.style.backgroundImage = 'url(/img/logo.png)'; m.classList.add('has-logo'); });
   logo.src = '/img/logo.png';
 
+  // Enfoca el usuario solo con ratón: en táctiles el teclado taparía la pantalla al entrar
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) user?.focus();
+
   const toggle = $('#togglePassword');
   toggle?.addEventListener('click', () => {
     const show = pass.type === 'password';
