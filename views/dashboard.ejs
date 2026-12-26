@@ -6,14 +6,9 @@
 %>
 <section class="hero-banner anim-up">
   <div>
-    <span class="eyebrow-light"><i class="bi bi-<%= greet.i %>"></i> <%= greet.t.toUpperCase() %></span>
+    <span class="eyebrow-light"><i class="bi bi-<%= greet.i %>"></i> RESUMEN DE <%= data.monthLabel.toUpperCase() %></span>
     <h2><%= greet.t %>, <%= first %></h2>
-    <p>Bienvenido, <%= currentUser.fullName %> · Indicadores de <%= data.monthLabel %></p>
-  </div>
-  <div>
-    <span class="eyebrow-light"><i class="bi bi-activity"></i> PANEL GENERAL</span>
-    <h2>Resumen de operaciones</h2>
-    <p>Indicadores de <%= data.monthLabel %></p>
+    <p>Así van las operaciones del gimnasio este mes.</p>
   </div>
   <div class="tw-flex tw-flex-wrap tw-gap-2">
     <a class="btn btn-light" href="/pagos"><i class="bi bi-plus-lg"></i> Registrar pago</a>

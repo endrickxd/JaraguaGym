@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#sidebarToggle')?.addEventListener('click', toggleSidebar);
   $('#sbToggle')?.addEventListener('click', toggleSidebar);
   $('#sidebarBackdrop')?.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('sidebar-open'); });
   $$('#sidebar .sb-link, #sidebar .sb-me').forEach(a => a.addEventListener('click', () => document.body.classList.remove('sidebar-open')));
 
   if (window.bootstrap?.Tooltip) $$('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
